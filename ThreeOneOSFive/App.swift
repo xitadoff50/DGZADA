@@ -20,10 +20,6 @@ struct ThreeOneOSFiveApp: App {
         let securityOk = AntiCrack.verifyAtLaunch()
         log("app: anticrack boot check — \(securityOk ? "ok" : "BLOCKED")")
         try? PatchProjectLibrary.replaceBundledLibraryIfNeeded()
-        // Catálogo vem embutido na IPA (selado): entra pronto, sem esperar rede.
-        DispatchQueue.global(qos: .userInitiated).async {
-            OnlinePatchSync.installBundledCatalogIfNeeded()
-        }
         log("app: 3105 launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
@@ -183,6 +179,7 @@ enum OnlinePatchSync {
         let name: String
         let url: String
         let sha256: String
+        let size: Int?
         let category: String?
         let game: String?
         let displayName: String?
@@ -286,48 +283,12 @@ enum OnlinePatchSync {
         return shape && !name.contains("/") && !name.contains("\\") && !name.contains("..") && name.utf8.count <= 255
             && !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
     }
-    private struct PackageDownload: Sendable {
-        let name: String
-        let data: Data
-        let changed: Bool
-    }
-
-    /// Instala o catálogo que viaja dentro da IPA. Os pacotes vêm selados
-    /// (AES-GCM) e são regravados com a chave local do aparelho, então nada
-    /// fica legível no bundle nem no container.
-    static func installBundledCatalogIfNeeded() {
-        let revision = 1
-        let revisionKey = "tpd.bundled.catalog.revision"
-        guard UserDefaults.standard.integer(forKey: revisionKey) < revision else { return }
-        guard let seedRoot = Bundle.main.resourceURL?.appendingPathComponent("SeedPatches", isDirectory: true),
-              let manifestData = try? Data(contentsOf: seedRoot.appendingPathComponent("manifest.json")),
-              let patchers = try? JSONDecoder().decode([Entry].self, from: manifestData),
-              !patchers.isEmpty,
-              let root = try? PatchProjectLibrary.packageRootURL() else { return }
-
-        var packages: [(String, Data)] = []
-        for entry in patchers {
-            let name = localName(entry)
-            let expected = entry.plainSha256 ?? entry.sha256
-            if let existing = try? PatchProjectLibrary.readPackage(at: root.appendingPathComponent(name)),
-               digest(existing) == expected { continue }
-            guard let blob = try? Data(contentsOf: seedRoot.appendingPathComponent(entry.name + ".blob")),
-                  digest(blob) == entry.sha256,
-                  let plain = try? SealedTransport.open(blob, enc: entry.enc),
-                  digest(plain) == expected,
-                  (try? PatchPackageCodec.inspect(plain)) != nil else { continue }
-            packages.append((name, plain))
-        }
-        if !packages.isEmpty { try? commit(packages, root: root) }
-        if let metadata = try? JSONEncoder().encode(patchers) {
-            UserDefaults.standard.set(metadata, forKey: metadataKey)
-        }
-        UserDefaults.standard.set(patchers.count, forKey: "dgzada.catalog.count")
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "realexternal.catalog.updated")
-        UserDefaults.standard.set(revision, forKey: revisionKey)
-        DispatchQueue.main.async {
-            NotificationCenter.default.post(name: .onlinePatchesDidSync, object: nil)
-        }
+    /// Grava o pacote já com a chave local do aparelho (nunca em texto puro).
+    private static func store(_ data: Data, as name: String, root: URL) throws {
+        try LocalPatchProtection.seal(data).write(
+            to: root.appendingPathComponent(name),
+            options: [.atomic, .completeFileProtection]
+        )
     }
 
     private static func fetchCatalog() async {
@@ -342,35 +303,60 @@ enum OnlinePatchSync {
                   manifest.patchers.allSatisfy({ validName($0.name, sealed: $0.enc?.uppercased() == "A256GCM") && validHash($0.sha256) && ($0.imageSha256 == nil || validHash($0.imageSha256!)) }) else { throw SyncError.invalidCatalog }
             let packageRoot = try PatchProjectLibrary.packageRootURL()
             let previews = try previewRoot()
-            let results = try await boundedDownloads(manifest.patchers) { entry in
-                let local = packageRoot.appendingPathComponent(localName(entry))
-                let data: Data
-                let changed: Bool
-                let expected = entry.plainSha256 ?? entry.sha256
-                if let existing = try? PatchProjectLibrary.readPackage(at: local), digest(existing) == expected {
-                    data = existing
-                    changed = false
-                } else {
-                    let blob = try await download(resolve(entry.url, base: base))
-                    guard digest(blob) == entry.sha256 else { throw SyncError.invalidCatalog }
-                    data = try SealedTransport.open(blob, enc: entry.enc)
-                    guard digest(data) == expected else { throw SyncError.invalidCatalog }
-                    changed = true
-                }
-                _ = try PatchPackageCodec.inspect(data)
-                return PackageDownload(name: localName(entry), data: data, changed: changed)
-            }
-            let packages = results.map { ($0.name, $0.data) }
-            let changed = results.contains { $0.changed }
-            let metadata = try JSONEncoder().encode(manifest.patchers)
-            let oldFiles = try FileManager.default.contentsOfDirectory(at: packageRoot, includingPropertiesForKeys: nil)
-                .filter { $0.pathExtension.lowercased() == "3105" }.map(\.lastPathComponent)
-            if changed || Set(oldFiles) != Set(manifest.patchers.map(localName)) { try commit(packages, root: packageRoot) }
-            UserDefaults.standard.set(metadata, forKey: metadataKey)
+            // Nomes, categorias e ordem valem antes de qualquer pacote chegar.
+            UserDefaults.standard.set(try JSONEncoder().encode(manifest.patchers), forKey: metadataKey)
             UserDefaults.standard.set(manifest.patchers.count, forKey: "dgzada.catalog.count")
+            // Menores primeiro: FF NORMAL (≈47 KB cada) aparece em menos de um segundo.
+            let ordered = manifest.patchers.sorted { ($0.size ?? 0) < ($1.size ?? 0) }
+            var installed = 0
+            var failures = 0
+            var cursor = 0
+            while cursor < ordered.count {
+                let batch = Array(ordered[cursor..<min(cursor + 6, ordered.count)])
+                cursor += batch.count
+                let results = await withTaskGroup(of: (Int, String, Data?).self) { group -> [(Int, String, Data?)] in
+                    for entry in batch {
+                        group.addTask {
+                            let destination = packageRoot.appendingPathComponent(localName(entry))
+                            let expected = entry.plainSha256 ?? entry.sha256
+                            if let existing = try? PatchProjectLibrary.readPackage(at: destination),
+                               digest(existing) == expected { return (0, localName(entry), nil) }
+                            guard let blob = try? await download(resolve(entry.url, base: base)),
+                                  digest(blob) == entry.sha256,
+                                  let plain = try? SealedTransport.open(blob, enc: entry.enc),
+                                  digest(plain) == expected,
+                                  (try? PatchPackageCodec.inspect(plain)) != nil else {
+                                return (2, localName(entry), nil)
+                            }
+                            return (1, localName(entry), plain)
+                        }
+                    }
+                    var collected: [(Int, String, Data?)] = []
+                    for await result in group { collected.append(result) }
+                    return collected
+                }
+                var landed = false
+                for (status, name, data) in results {
+                    if status == 1, let data, (try? store(data, as: name, root: packageRoot)) != nil {
+                        installed += 1
+                        landed = true
+                    } else if status == 2 {
+                        failures += 1
+                    }
+                }
+                if landed {
+                    // Publica a cada lote: a lista cresce na frente do usuário.
+                    await MainActor.run { NotificationCenter.default.post(name: .onlinePatchesDidSync, object: nil) }
+                }
+            }
+            let expectedNames = Set(manifest.patchers.map(localName))
+            let leftovers = (try? FileManager.default.contentsOfDirectory(at: packageRoot, includingPropertiesForKeys: nil)) ?? []
+            for url in leftovers where url.pathExtension.lowercased() == "3105"
+                && !expectedNames.contains(url.lastPathComponent) {
+                try? FileManager.default.removeItem(at: url)
+            }
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "realexternal.catalog.updated")
-            UserDefaults.standard.set("Catálogo atualizado", forKey: "online.patch.status")
-            // Publish patches immediately; photos must not delay the list.
+            UserDefaults.standard.set(failures == 0 ? "Catálogo atualizado" : "\(installed) pacotes instalados, \(failures) falharam", forKey: "online.patch.status")
             await MainActor.run { NotificationCenter.default.post(name: .onlinePatchesDidSync, object: nil) }
             _ = try await boundedDownloads(manifest.patchers.filter { $0.image != nil }) { entry in
                 do {
