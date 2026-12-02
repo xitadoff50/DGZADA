@@ -1,0 +1,11 @@
+AJUSTE DO PAINEL
+- Imagem pequena (46 x 46) no lugar do raio, ao lado de Tropa do D.
+- Removida a imagem grande acima do cabecalho.
+- Icone do iPhone reduzido para 24 pontos em bloco de 44 x 52.
+- Status mais compacto com fundo preto.
+- Luz vermelha percorre a borda dos cartoes de patches.
+- Reduzir Movimento mantem a borda estatica.
+- Mantidos os demais recursos e reforcos de licenca.
+
+Conferencias estaticas realizadas; compilacao e teste visual no iPhone pendentes
+no Codemagic, pois este computador Windows nao possui Xcode.

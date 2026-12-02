@@ -1,0 +1,63 @@
+TPD — KEYAUTH — ATUALIZAÇÃO PARA VPS 187.127.23.11
+
+Aplicação: Dgzadaxx's Application
+Owner ID: EbI3l8IjT8
+Versão padrão: 1.0 (informe no instalador a versão EXATA do seu painel KeyAuth).
+KeyAuth 1.3: nome, Owner ID, versão, licença e identificador do aparelho.
+Não precisa de API Secret no aplicativo nem nesta ponte. O segredo enviado no chat não foi incluído; rotacione-o no painel KeyAuth.
+Referência oficial: https://github.com/KeyAuth/KeyAuth-Python-Example/blob/main/keyauth.py
+
+1. ATUALIZAR A VPS JÁ INSTALADA
+Extraia ATUALIZACAO-TPD-KEYAUTH.zip no computador.
+Pelo FileZilla, envie atualizar-keyauth.sh e a pasta servidor para /opt/tpd-keyauth-update/.
+Execute na VPS:
+bash /opt/tpd-keyauth-update/atualizar-keyauth.sh
+
+Informe a versão da aplicação no KeyAuth (Enter usa 1.0).
+O script faz backup privado em /root/tpd-backups/, para brevemente bot/API, atualiza quatro arquivos e reinicia.
+Preserva token do Telegram, token do catálogo, banco, imagens, arquivos e certificado. Não gera ou apaga licenças.
+Reimporta os patchers faltantes com correção de Unicode. Os já importados são mantidos sem duplicar.
+Não rode novamente instalar-vps.sh na VPS existente.
+O pacote pequeno depende de catalogo-inject já existente em /opt/tpd-control.
+Se necessário, mudar versão depois: edite KEYAUTH_VERSION em /etc/tpd-control/service.env e reinicie tpd-api.
+
+2. COMPILAR O PROJETO NOVO
+Use IOS-TPD-KEYAUTH-BOT.zip no repositório do Codemagic.
+No terminal privado da VPS, obtenha o token:
+/opt/tpd-control/venv/bin/python /opt/tpd-control/manage.py catalog-token
+
+No Codemagic, grupo rickmodsofc:
+CATALOG_READ_TOKEN = valor acima, marcar Secret
+PATCH_API_BASE_URL = https://187.127.23.11
+Não use o API Secret do KeyAuth nem o token do Telegram nessas variáveis.
+configure_build.py coloca catálogo e licença na mesma VPS, em rotas separadas.
+O token do catálogo é incorporado na IPA; não é uma credencial administrativa.
+A compilação produz IPA sem assinatura. Assinatura/instalação seguem seu processo habitual.
+
+3. LOGIN
+Digite uma licença válida gerada NA APLICAÇÃO KEYAUTH acima.
+A ponte consulta KeyAuth por HTTPS e verifica assinatura Ed25519 e horário da resposta.
+Maiúsculas/minúsculas da licença são preservadas. O aparelho usa um identificador persistido no Keychain.
+Validações retornam o prazo fornecido pelo KeyAuth; nenhuma chave é tornada vitalícia localmente.
+Se HWID lock estiver ativado e a key já vinculada a outro aparelho, a validação pode rejeitá-la.
+Configurações extras exigidas no KeyAuth (por exemplo hash de binário ou 2FA) não estão implementadas neste login por key.
+
+4. BOT E CHAT
+Abra /start no bot. Envie patchers pela categoria e altere fotos pelo botão Foto de cada item.
+Mantidos os fundos remotos, chat de texto, nomes coloridos e moderação.
+Para associar uma licença sua à moderação, execute em terminal privado:
+/opt/tpd-control/venv/bin/python /opt/tpd-control/manage.py chat-admin
+A key deve ser válida no KeyAuth e ter pelo menos 16 caracteres; digite com as mesmas maiúsculas/minúsculas.
+Isso só associa o cargo, não altera a licença. Se foi associada anteriormente com letras convertidas para maiúsculas, associe novamente.
+Sem botão público de administrador. O cargo é tentado após login com sua licença na IPA.
+A interface do chat fica atrás do login; a API do chat mantém as sessões pseudônimas da versão anterior, sem autenticação KeyAuth adicional.
+
+5. CONFERIR
+systemctl is-active tpd-api tpd-bot
+curl --fail https://187.127.23.11/health
+Se houver erro, envie só a mensagem, sem keys ou tokens.
+
+TESTES E LIMITES
+Testes locais: assinatura válida/adulterada/antiga, licença expirada/versão inválida, HTTP de login, 28 patchers e categorias, hashes, fotos, reimportação sem duplicar, chat e moderação.
+Não foi validada uma licença real desta conta. Não houve acesso remoto à VPS nesta etapa.
+Este Windows não dispõe de Xcode: o projeto ainda precisa compilar no Codemagic e ser testado no iPhone.

@@ -1,0 +1,1 @@
+Ajuste visual: cartões pretos com opacidade de 58%, painel da lista 12%, escurecimento geral do fundo interno 12%. Texto, ícones e bordas permanecem opacos. Login e bot mantidos. Recompile e instale esta versão; não precisa atualizar a VPS. Verificado por comparação dos arquivos; não compilado no Xcode neste Windows.

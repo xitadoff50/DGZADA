@@ -1,0 +1,5 @@
+Pacotes novos do catálogo online são salvos criptografados com AES-GCM e uma chave local do Keychain. O app descriptografa ao ler. Nomes, catálogo, URLs e download continuam iguais. Pacotes já salvos passam a ser protegidos quando o catálogo for atualizado e gravado novamente.
+
+A proteção cobre os pacotes baixados, não impede extração em aparelho comprometido e não cobre cópias descompactadas criadas pelo projeto durante o uso. A API de download atual não exige credencial nas requisições. Proteger o servidor também é necessário para dificultar cópias.
+
+Não foi possível compilar no Windows. Teste no Codemagic e em um aparelho: download, listagem e aplicação de patchers, e atualização do catálogo. A pasta SeedPatches do projeto enviado estava vazia.

@@ -1,0 +1,15 @@
+OTIMIZACAO DO LOGIN
+
+- O estado de digitacao fica em um formulario separado: cada tecla nao atualiza
+  a estrutura da imagem de fundo e dos links.
+- O efeito animado do titulo pausa enquanto o campo esta focado ou a chave esta
+  sendo validada. Tambem pausa quando o app nao esta ativo.
+- Removida a sombra ampla do formulario para reduzir o custo de composicao.
+- Removida a sincronizacao do catalogo iniciada antes do login. A sincronizacao
+  continua ao abrir o painel depois de validar a licenca.
+- Mantidos o painel compacto, logo pequeno, bordas vermelhas e reforcos de licenca.
+
+Verificacao: conferencias estaticas do fluxo e estrutura dos arquivos.
+Nao foi possivel medir FPS ou reproduzir a travada neste Windows. Compilar no
+Codemagic e conferir no iPhone: abrir teclado, digitar/colar/apagar chave, enviar
+chave valida e invalida e confirmar que o catalogo carrega depois do acesso.

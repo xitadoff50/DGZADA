@@ -1,0 +1,34 @@
+TROPA DO D — NOVA INTERFACE / CODEMAGIC
+
+O que mudou
+- A imagem enviada está incluída em LoginArtwork.imageset.
+- Login centralizado, campo seguro de chave e botão com estado de validação.
+- Removidas as telas de banco, perfil bancário e passo do Pix.
+- Chave válida abre diretamente o catálogo; sessão e expiração preservadas.
+- Painel preto e vermelho, nova abertura, abas horizontais e busca por nome na categoria.
+- Efeito de cor nos títulos; respeita Reduzir Movimento do iPhone.
+- Loja oficial: https://dgzadaxff.nrxx.online
+- Comunidade: link original do WhatsApp preservado.
+
+Como compilar
+1. Extraia este ZIP. Envie seu conteúdo à raiz do repositório usado pelo Codemagic.
+   codemagic.yaml e ThreeOneOSFive.xcodeproj precisam estar na raiz.
+2. Mantenha o grupo de variáveis rickmodsofc já usado pelo projeto.
+   LICENSE_API_BASE_URL e LICENSE_API_TOKEN continuam sendo necessários.
+   Marque o token como Secret. Não coloque credenciais no repositório.
+3. Execute o workflow dgzadaxff-unsigned-ipa (TROPA DO D - Build IPA unsigned).
+4. O workflow executa os testes existentes e gera build/TROPA-DO-D-unsigned.ipa.
+   A IPA é sem assinatura e precisa ser assinada para instalar.
+
+Verificação
+As alterações de interface não modificam API de licença, downloads, aplicação de
+patches nem configuração de compilação. Assets e referências foram verificados
+localmente. Não foi possível compilar ou abrir um simulador iOS neste Windows:
+Xcode e xcrun não estão instalados. O build final e a conferência no iPhone ainda
+precisam ser feitos no Codemagic/macOS.
+
+Conferir no iPhone
+- Login com teclado aberto em tela pequena e com tamanho de texto ampliado.
+- Chave inválida, válida e expirada.
+- Abas, busca, atualizar catálogo e aplicar/desativar patches.
+- Loja e comunidade; Reduzir Movimento ligado e desligado.

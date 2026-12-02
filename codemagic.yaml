@@ -1,0 +1,65 @@
+workflows:
+  dgzadaxff-unsigned-ipa:
+    name: TROPA DO D - Build IPA unsigned
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      groups:
+        - rickmodsofc
+      xcode: latest
+
+    scripts:
+      - name: Validar projeto
+        script: |
+          set -euo pipefail
+          test -f ThreeOneOSFive.xcodeproj/project.pbxproj
+          test -f ThreeOneOSFive/Info.plist
+          xcodebuild -project ThreeOneOSFive.xcodeproj -list
+
+      - name: Configurar API de licenca
+        script: |
+          set -euo pipefail
+          python3 configure_build.py
+
+      - name: Testar contagem da licenca
+        script: |
+          set -euo pipefail
+          python3 tests/run_license_tests.py
+          python3 tests/run_download_tests.py
+          python3 tests/run_file_access_tests.py
+
+      - name: Compilar aplicativo sem assinatura
+        script: |
+          set -euo pipefail
+          DERIVED_DATA="$CM_BUILD_DIR/build/DerivedData"
+          xcodebuild \
+            -project ThreeOneOSFive.xcodeproj \
+            -scheme 3105 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            clean build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM=""
+
+      - name: Criar IPA unsigned
+        script: |
+          set -euo pipefail
+          BUILD_ROOT="$CM_BUILD_DIR/build"
+          APP_PATH="$(find "$BUILD_ROOT/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP_PATH"
+          test -d "$APP_PATH"
+          rm -rf "$BUILD_ROOT/Payload"
+          mkdir -p "$BUILD_ROOT/Payload"
+          ditto "$APP_PATH" "$BUILD_ROOT/Payload/3105.app"
+          cd "$BUILD_ROOT"
+          zip -qry TROPA-DO-D-unsigned.ipa Payload
+          shasum -a 256 TROPA-DO-D-unsigned.ipa > TROPA-DO-D-unsigned.ipa.sha256
+
+    artifacts:
+      - build/TROPA-DO-D-unsigned.ipa
+      - build/TROPA-DO-D-unsigned.ipa.sha256
+      - /tmp/xcodebuild_logs/*.log

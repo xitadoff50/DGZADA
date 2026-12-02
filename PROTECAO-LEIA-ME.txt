@@ -1,0 +1,24 @@
+PROTECAO DE LICENCA — LIMITES E ALTERACOES
+
+Esta versao inclui o novo visual e reforcos na validacao de licenca:
+- Chave salva no Keychain, vinculada ao aparelho e disponivel com ele desbloqueado.
+- Migracao da chave antiga das preferencias para o Keychain.
+- API de licencas exige HTTPS; pedidos nao aceitam redirecionamentos.
+- Sessao de rede sem cache ou cookies persistentes.
+- Revalidacao existente a cada 60 segundos enquanto o app esta ativo.
+- Acesso bloqueado apos 5 minutos sem validacao bem-sucedida, inclusive vitalicia.
+- Acao de aplicar/desativar patch confere a sessao e a expiracao novamente.
+  Sem conexao, pode ser necessario revalidar a chave antes de alterar um patch.
+
+Nenhuma protecao local garante que uma IPA modificada mantenha a tela de chave.
+O token de API permanece no aplicativo pelo contrato atual do servidor; Keychain
+nao torna esse token secreto. A verificacao decisiva precisa ocorrer na API que
+entrega os arquivos, com credenciais curtas por sessao e autorizacao por licenca.
+Isso exige alterar o servidor; nao foi implementado neste ZIP. Nao ha ofuscacao,
+atestacao de dispositivo ou garantia de impedir cracking.
+
+Verificacao local: conferencias estaticas de configuracao e fluxo. Compilacao,
+testes Swift e testes no iPhone pendentes: este Windows nao possui Xcode.
+No Codemagic, execute o workflow e os testes existentes antes de distribuir.
+Teste migracao da chave, reabertura, expiracao, bloqueio offline apos 5 minutos,
+recuperacao ao reconectar e assinatura final no aparelho.
