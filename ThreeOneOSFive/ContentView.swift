@@ -61,7 +61,7 @@ struct ContentView: View {
                 .accessibilityLabel("Abrir chat geral")
                 .padding(16)
             }
-            .sheet(isPresented: $showChat) { CommunityChatView() }
+            .sheet(isPresented: $showChat) { ChatView() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 BrandDestinationLink(title: "Tutorial", icon: "play.rectangle.fill", destination: BrandLinks.tutorial)
                     .padding(16).background(AppTheme.pageBackground)
