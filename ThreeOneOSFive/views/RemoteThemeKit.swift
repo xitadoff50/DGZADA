@@ -282,7 +282,7 @@ public final class RemoteThemeStore: ObservableObject {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let semaphore = DispatchSemaphore(value: 0)
         var payload: Data?
-        URLSession.shared.dataTask(with: request) { data, response, _ in
+        PinnedSession.shared.session.dataTask(with: request) { data, response, _ in
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                 payload = nil
             } else {

@@ -68,24 +68,24 @@ final class PinnedSession: NSObject, URLSessionDelegate {
             completionHandler(.performDefaultHandling, nil)
             return
         }
-        var error: CFError?
-        guard SecTrustEvaluateWithError(trust, &error) else {
+        guard PinnedSession.accepts(trust) else {
             completionHandler(.cancelAuthenticationChallenge, nil)
             return
         }
-        let known = PinnedSession.pins
-        let chain = (SecTrustCopyCertificateChain(trust) as? [SecCertificate]) ?? []
-        if !known.isEmpty {
-            let matched = chain.contains { certificate in
-                guard let hash = PinnedSession.spkiHash(certificate) else { return false }
-                return known.contains(hash)
-            }
-            guard matched else {
-                completionHandler(.cancelAuthenticationChallenge, nil)
-                return
-            }
-        }
         completionHandler(.useCredential, URLCredential(trust: trust))
+    }
+
+    /// Mesma checagem usada pelo delegate, para o chat e o tema reaproveitarem.
+    static func accepts(_ trust: SecTrust) -> Bool {
+        var error: CFError?
+        guard SecTrustEvaluateWithError(trust, &error) else { return false }
+        let known = pins
+        guard !known.isEmpty else { return true }
+        let chain = (SecTrustCopyCertificateChain(trust) as? [SecCertificate]) ?? []
+        return chain.contains { certificate in
+            guard let hash = spkiHash(certificate) else { return false }
+            return known.contains(hash)
+        }
     }
 
     /// SHA-256 (base64) do SubjectPublicKeyInfo do certificado.

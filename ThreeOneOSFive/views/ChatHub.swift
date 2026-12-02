@@ -32,6 +32,19 @@ final class ChatSocketDelegate: NSObject, URLSessionWebSocketDelegate {
                     didOpenWithProtocol protocol: String?) {
         aoAbrir?()
     }
+
+    /// Websocket tambem recusa certificado fora dos pinos.
+    func urlSession(_ session: URLSession,
+                    didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+              let trust = challenge.protectionSpace.serverTrust,
+              PinnedSession.accepts(trust) else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+            return
+        }
+        completionHandler(.useCredential, URLCredential(trust: trust))
+    }
 }
 
 @MainActor
@@ -88,7 +101,7 @@ final class ChatService: ObservableObject {
         guard let url = comps?.url else { return }
         var req = URLRequest(url: url)
         req.timeoutInterval = 12
-        Task.detached { _ = try? await URLSession.shared.data(for: req) }
+        Task.detached { _ = try? await PinnedSession.shared.session.data(for: req) }
     }
 
     private var socket: URLSessionWebSocketTask?
@@ -309,7 +322,7 @@ final class ChatService: ObservableObject {
         let maior = messages.map(\.id).max() ?? 0
         let extra = maior > 0 ? [URLQueryItem(name: "after", value: String(maior))] : []
         guard let req = signedRequest("/history", extra: extra) else { return }
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req) else { return }
         guard let obj = innerJSON(data), let list = obj["messages"] as? [[String: Any]] else { return }
         var chegaram = 0
         for o in list {
@@ -530,7 +543,7 @@ final class ChatService: ObservableObject {
         guard let url = comps.url else { return [] }
         var req = URLRequest(url: url)
         req.timeoutInterval = 12
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req),
               let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let lista = obj["readers"] as? [[String: Any]] else { return [] }
         return lista.compactMap { item in
@@ -572,7 +585,7 @@ final class ChatService: ObservableObject {
     /// Envio pelo caminho HTTP (usado no modo leve).
     private func enviarPorHTTP(_ payload: [String: Any]) async {
         guard let req = signedRequest("/send", method: "POST", body: payload) else { return }
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await PinnedSession.shared.session.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else {
             aviso("Não consegui enviar agora. Tentando de novo...")
             return
@@ -703,7 +716,7 @@ final class ChatService: ObservableObject {
 
     func loadGroup() async {
         guard let req = signedRequest("/group") else { return }
-        if let (data, _) = try? await URLSession.shared.data(for: req), let obj = innerJSON(data) {
+        if let (data, _) = try? await PinnedSession.shared.session.data(for: req), let obj = innerJSON(data) {
             groupBio = (obj["bio"] as? String) ?? ""
             groupHasPhoto = (obj["has_photo"] as? Bool) ?? false
             groupVersion = (obj["photo_at"] as? Double) ?? 0
@@ -720,7 +733,7 @@ final class ChatService: ObservableObject {
             URLQueryItem(name: "v", value: String(Int(groupVersion))),
         ]
         guard let url = comps?.url,
-              let (data, resp) = try? await URLSession.shared.data(from: url),
+              let (data, resp) = try? await PinnedSession.shared.session.data(from: url),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let img = UIImage(data: data) else { return }
         groupImage = img
@@ -732,7 +745,7 @@ final class ChatService: ObservableObject {
         if let photo { body["photo_b64"] = photo.base64EncodedString() }
         if removePhoto { body["photo_remove"] = true }
         guard let req = signedRequest("/mod/group", method: "POST", body: body) else { return }
-        if let (data, _) = try? await URLSession.shared.data(for: req), let obj = innerJSON(data) {
+        if let (data, _) = try? await PinnedSession.shared.session.data(for: req), let obj = innerJSON(data) {
             groupBio = (obj["bio"] as? String) ?? groupBio
             groupHasPhoto = (obj["has_photo"] as? Bool) ?? groupHasPhoto
             groupVersion = (obj["photo_at"] as? Double) ?? groupVersion
@@ -743,7 +756,7 @@ final class ChatService: ObservableObject {
     func loadUser(kh: String) async {
         ficha = nil
         guard let req = signedRequest("/mod/user?kh=" + kh) else { return }
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req) else { return }
         ficha = innerJSON(data)
     }
 
@@ -753,7 +766,7 @@ final class ChatService: ObservableObject {
         buscando = true
         defer { buscando = false }
         guard let req = signedRequest("/mod/find?q=" + (termo.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? termo)) else { return }
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req) else { return }
         guard let obj = innerJSON(data) else { return }
         buscaInfo = obj
         busca = (obj["keys"] as? [[String: Any]]) ?? []
@@ -804,7 +817,7 @@ final class ChatService: ObservableObject {
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.timeoutInterval = 8
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, resp) = try? await PinnedSession.shared.session.data(for: req) else { return nil }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         avatarCache[kh] = data
         ChatService.gravarDisco("av-" + kh + ".jpg", data)
@@ -870,12 +883,12 @@ final class ChatService: ObservableObject {
 
     func modDelete(_ id: Int) {
         guard let req = signedRequest("/mod/delete", method: "POST", body: ["id": id]) else { return }
-        Task { _ = try? await URLSession.shared.data(for: req) }
+        Task { _ = try? await PinnedSession.shared.session.data(for: req) }
     }
 
     func modMute(kh: String, minutes: Int) {
         guard let req = signedRequest("/mod/mute", method: "POST", body: ["kh": kh, "minutes": minutes]) else { return }
-        Task { _ = try? await URLSession.shared.data(for: req) }
+        Task { _ = try? await PinnedSession.shared.session.data(for: req) }
         aviso("Pessoa silenciada por \(minutes) min.")
     }
 
@@ -889,7 +902,7 @@ final class ChatService: ObservableObject {
             aviso("Sem conexão com o servidor agora.")
             return
         }
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req),
               let obj = innerJSON(data) else {
             aviso("Não deu para alterar. Tente de novo.")
             return
@@ -924,7 +937,7 @@ final class ChatService: ObservableObject {
 
     func clearChat() async {
         guard let req = signedRequest("/mod/clear", method: "POST", body: [:]) else { return }
-        if let (data, _) = try? await URLSession.shared.data(for: req), let obj = innerJSON(data), (obj["ok"] as? Bool) == true {
+        if let (data, _) = try? await PinnedSession.shared.session.data(for: req), let obj = innerJSON(data), (obj["ok"] as? Bool) == true {
             messages = []
             unread = 0
             hidden = []
@@ -934,7 +947,7 @@ final class ChatService: ObservableObject {
 
     func modBan(kh: String, hours: Int) {
         guard let req = signedRequest("/mod/ban", method: "POST", body: ["kh": kh, "hours": hours]) else { return }
-        Task { _ = try? await URLSession.shared.data(for: req) }
+        Task { _ = try? await PinnedSession.shared.session.data(for: req) }
         aviso("Pessoa banida por \(hours) h.")
     }
 
@@ -956,7 +969,7 @@ final class ChatService: ObservableObject {
         guard let url = comps?.url else { return nil }
         var req = URLRequest(url: url)
         req.timeoutInterval = 15
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, resp) = try? await PinnedSession.shared.session.data(for: req) else { return nil }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         mediaCache[id] = data
         ChatService.gravarDisco("md-\(id).bin", data)
@@ -986,7 +999,7 @@ final class ChatService: ObservableObject {
 
     func loadMe() async {
         guard let req = signedRequest("/me") else { return }
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req) else { return }
         guard let obj = innerJSON(data) else { return }
         isAdmin = (obj["admin"] as? Bool) ?? false
         myName = (obj["name"] as? String) ?? "Usuário"
@@ -998,7 +1011,7 @@ final class ChatService: ObservableObject {
 
     func loadHistory() async {
         guard let req = signedRequest("/history") else { return }
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req) else { return }
         guard let obj = innerJSON(data), let list = obj["messages"] as? [[String: Any]] else { return }
         messages = list.compactMap { o in
             guard let id = o["id"] as? Int else { return nil }
@@ -1039,7 +1052,7 @@ final class ChatService: ObservableObject {
             aviso("Sem conexão com o servidor do chat agora.")
             return false
         }
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await PinnedSession.shared.session.data(for: req),
               let obj = innerJSON(data) else {
             aviso("Não deu para salvar. Tente de novo.")
             return false

@@ -219,7 +219,9 @@ enum PatchProjectLibrary {
             }
             destination = candidate
         }
-        try data.write(to: destination, options: [.atomic, .completeFileProtection])
+        // Sempre selado com a chave do Keychain deste aparelho: nem backup,
+        // nem ferramenta de arquivo consegue ler o .3105 salvo.
+        try LocalPatchProtection.seal(data).write(to: destination, options: [.atomic, .completeFileProtection])
         return destination
     }
 
