@@ -18,9 +18,19 @@ enum SealedTransport {
     }
 
     private static var key: SymmetricKey? {
-        guard let raw = Bundle.main.object(forInfoDictionaryKey: "SealKey") as? String,
-              let data = Data(base64Encoded: raw), data.count == 32 else { return nil }
-        return SymmetricKey(data: data)
+        // Chave montada em pedaços na memória (não fica legível no Info.plist).
+        let mascara: [UInt8] = [123, 78, 42, 114, 220, 160, 13, 241, 246, 22, 170, 190, 244, 210, 60, 190, 152, 90, 95, 154, 194, 251, 116, 203, 206, 149, 213, 148, 227, 209, 150, 230]
+        let pedacos: [[UInt8]] = [[55, 234, 115, 154, 239, 54, 182, 211, 200, 87, 210, 215, 6, 53, 87, 9], [158, 211, 123, 142, 120, 31, 16, 6, 165, 239, 121, 13, 159, 16, 176, 95]]
+        var bytes: [UInt8] = []
+        var i = 0
+        for pedaco in pedacos {
+            for b in pedaco {
+                bytes.append(b ^ mascara[i % mascara.count])
+                i += 1
+            }
+        }
+        guard bytes.count == 32 else { return nil }
+        return SymmetricKey(data: Data(bytes))
     }
 
     /// blob = nonce(12) || ciphertext || tag(16), AES-256-GCM com AAD fixo.
