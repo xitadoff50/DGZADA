@@ -20,6 +20,10 @@ struct ThreeOneOSFiveApp: App {
         let securityOk = AntiCrack.verifyAtLaunch()
         log("app: anticrack boot check — \(securityOk ? "ok" : "BLOCKED")")
         try? PatchProjectLibrary.replaceBundledLibraryIfNeeded()
+        // Catálogo vem embutido na IPA (selado): entra pronto, sem esperar rede.
+        DispatchQueue.global(qos: .userInitiated).async {
+            OnlinePatchSync.installBundledCatalogIfNeeded()
+        }
         log("app: 3105 launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
@@ -288,6 +292,44 @@ enum OnlinePatchSync {
         let changed: Bool
     }
 
+    /// Instala o catálogo que viaja dentro da IPA. Os pacotes vêm selados
+    /// (AES-GCM) e são regravados com a chave local do aparelho, então nada
+    /// fica legível no bundle nem no container.
+    static func installBundledCatalogIfNeeded() {
+        let revision = 1
+        let revisionKey = "tpd.bundled.catalog.revision"
+        guard UserDefaults.standard.integer(forKey: revisionKey) < revision else { return }
+        guard let seedRoot = Bundle.main.resourceURL?.appendingPathComponent("SeedPatches", isDirectory: true),
+              let manifestData = try? Data(contentsOf: seedRoot.appendingPathComponent("manifest.json")),
+              let patchers = try? JSONDecoder().decode([Entry].self, from: manifestData),
+              !patchers.isEmpty,
+              let root = try? PatchProjectLibrary.packageRootURL() else { return }
+
+        var packages: [(String, Data)] = []
+        for entry in patchers {
+            let name = localName(entry)
+            let expected = entry.plainSha256 ?? entry.sha256
+            if let existing = try? PatchProjectLibrary.readPackage(at: root.appendingPathComponent(name)),
+               digest(existing) == expected { continue }
+            guard let blob = try? Data(contentsOf: seedRoot.appendingPathComponent(entry.name + ".blob")),
+                  digest(blob) == entry.sha256,
+                  let plain = try? SealedTransport.open(blob, enc: entry.enc),
+                  digest(plain) == expected,
+                  (try? PatchPackageCodec.inspect(plain)) != nil else { continue }
+            packages.append((name, plain))
+        }
+        if !packages.isEmpty { try? commit(packages, root: root) }
+        if let metadata = try? JSONEncoder().encode(patchers) {
+            UserDefaults.standard.set(metadata, forKey: metadataKey)
+        }
+        UserDefaults.standard.set(patchers.count, forKey: "dgzada.catalog.count")
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "realexternal.catalog.updated")
+        UserDefaults.standard.set(revision, forKey: revisionKey)
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .onlinePatchesDidSync, object: nil)
+        }
+    }
+
     private static func fetchCatalog() async {
         guard let rawBase = Bundle.main.object(forInfoDictionaryKey: "PatchAPIBaseURL") as? String,
               let base = URL(string: rawBase), base.scheme == "https" else { return }
@@ -384,7 +426,7 @@ func boundedDownloads<Input: Sendable, Output: Sendable>(
 ) async throws -> [Output] {
     try await withThrowingTaskGroup(of: Output.self) { group in
         var iterator = values.makeIterator()
-        for _ in 0..<4 {
+        for _ in 0..<6 {
             guard let value = iterator.next() else { break }
             group.addTask { try await operation(value) }
         }
