@@ -69,5 +69,10 @@ enum PrivacidadeArquivos {
         for url in soltos where ["3105", "r7v", "dat", "ipa", "zip"].contains(url.pathExtension.lowercased()) {
             try? fileManager.removeItem(at: url)
         }
+        // Se a pasta ficou vazia, apaga ela mesma: sem pasta nao ha o que
+        // aparecer em "Arquivos". O sistema recria na proxima gravacao.
+        if let restante = try? fileManager.contentsOfDirectory(atPath: docs.path), restante.isEmpty {
+            try? fileManager.removeItem(at: docs)
+        }
     }
 }
