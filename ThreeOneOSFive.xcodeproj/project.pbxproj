@@ -7,7 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-        A10000000000000000000003 = {isa = PBXBuildFile; fileRef = A10000000000000000000004; };
+        A10000000000000000000008 /* ChatHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A; };
+        A10000000000000000000009 /* ChatBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B; };
         A10000000000000000000006 = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };
         A10000000000000000000001 /* RemoteThemeKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002; };
         F31050000000000000000101 /* worse_query.m in Sources */ = {isa = PBXBuildFile; fileRef = F31050000000000000000102; };
@@ -82,7 +83,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-        A10000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityChatView.swift; sourceTree = "<group>"; };
+        A1000000000000000000000A /* ChatHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHub.swift; sourceTree = "<group>"; };
+        A1000000000000000000000B /* ChatBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatBridge.swift; sourceTree = "<group>"; };
         A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SealedTransport.swift; sourceTree = "<group>"; };
         A10000000000000000000002 /* RemoteThemeKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteThemeKit.swift; sourceTree = "<group>"; };
         F31050000000000000000102 /* worse_query.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = worse_query.m; sourceTree = "<group>"; };
@@ -255,7 +257,7 @@
 				3105F108 /* OnboardingView.swift */,
 				3105L101 /* LicenseLoginView.swift */,
                 A10000000000000000000002 /* RemoteThemeKit.swift */,
-                A10000000000000000000004,
+                A1000000000000000000000A /* ChatHub.swift */,
 				3105SB10 /* SecurityBlockedView.swift */,
 			);
 			path = views;
@@ -267,6 +269,7 @@
 				A10000000000000000000007 /* SealedTransport.swift */,
 				3105A099 /* Localization.swift */,
 				3105L100 /* LicenseSession.swift */,
+                A1000000000000000000000B /* ChatBridge.swift */,
 				3105AC10 /* AntiCrack.swift */,
 				3105BP10 /* BrandProtection.swift */,
 				3105A104 /* ContainerStore.swift */,
@@ -455,7 +458,8 @@
 				3105L200,
 				3105L201,
                 A10000000000000000000001,
-                A10000000000000000000003,
+                A10000000000000000000008,
+                A10000000000000000000009,
                 A10000000000000000000006,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
