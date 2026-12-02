@@ -61,7 +61,7 @@ extension RemoteThemeStore {
 enum PrivacidadeArquivos {
     static func limparDocuments(fileManager: FileManager = .default) {
         guard let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-        let conhecidos = ["FilzaFiles", ".workspaces", ".fp-session", "SeedPatches"]
+        let conhecidos = ["FilzaFiles", ".workspaces", ".fp-session", "SeedPatches", "Patches"]
         for nome in conhecidos {
             try? fileManager.removeItem(at: docs.appendingPathComponent(nome, isDirectory: true))
         }

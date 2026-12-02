@@ -11,8 +11,10 @@ enum PatchWorkspaceService {
     private static let manifestSchemaVersion = 1
 
     static func documentsRootURL(fileManager: FileManager = .default) throws -> URL {
+        // Nunca em Documents: aquela pasta aparece em "Arquivos" e qualquer um
+        // podia copiar o patch. Application Support é invisível ao usuário.
         try fileManager.url(
-            for: .documentDirectory,
+            for: .applicationSupportDirectory,
             in: .userDomainMask,
             appropriateFor: nil,
             create: true
