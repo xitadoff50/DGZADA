@@ -185,6 +185,8 @@ enum OnlinePatchSync {
         let image: String?
         let imageSha256: String?
         let rank: Int?
+        let enc: String?
+        let plainSha256: String?
     }
     private struct Manifest: Decodable { let patchers: [Entry] }
     private enum SyncError: LocalizedError {
@@ -200,8 +202,11 @@ enum OnlinePatchSync {
         guard let data = UserDefaults.standard.data(forKey: metadataKey) else { return [] }
         return (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
     }
+    static func localName(_ entry: Entry) -> String {
+        entry.enc?.uppercased() == "A256GCM" ? entry.name + ".3105" : entry.name
+    }
     static func category(for filename: String) -> String? {
-        guard let entry = entries.first(where: { $0.name == filename }) else { return nil }
+        guard let entry = entries.first(where: { localName($0) == filename }) else { return nil }
         switch entry.category?.uppercased() ?? "OUTROS" {
         case "SKIN", "SKINS", "TEXTURA", "TEXTURAS": return "TEXTURAS"
         case "HOLOGRAMA", "HOLOGRAMAS": return "HOLOGRAMAS"
@@ -212,13 +217,13 @@ enum OnlinePatchSync {
         default: return "OUTROS"
         }
     }
-    static func title(for filename: String) -> String? { entries.first { $0.name == filename }?.displayName }
-    static func rank(for filename: String) -> Int { entries.first { $0.name == filename }?.rank ?? Int.max }
+    static func title(for filename: String) -> String? { entries.first { localName($0) == filename }?.displayName }
+    static func rank(for filename: String) -> Int { entries.first { localName($0) == filename }?.rank ?? Int.max }
     private static func imageFilename(_ entry: Entry) -> String {
         digest(Data(entry.name.utf8)) + "-" + (entry.imageSha256 ?? "preview") + ".image"
     }
     static func previewURL(for filename: String) -> URL? {
-        guard let entry = entries.first(where: { $0.name == filename }), entry.image != nil,
+        guard let entry = entries.first(where: { localName($0) == filename }), entry.image != nil,
               let root = try? previewRoot() else { return nil }
         let url = root.appendingPathComponent(imageFilename(entry))
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
@@ -263,15 +268,18 @@ enum OnlinePatchSync {
         }
         request.timeoutInterval = 45
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await PinnedSession.shared.session.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw SyncError.invalidCatalog }
         guard (200..<300).contains(response.statusCode) else { throw SyncError.server(response.statusCode) }
         return data
     }
     private static func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
     private static func validHash(_ value: String) -> Bool { value.count == 64 && value.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) } }
-    private static func validName(_ name: String) -> Bool {
-        name.lowercased().hasSuffix(".3105") && !name.contains("/") && !name.contains("\\") && !name.contains("..") && name.utf8.count <= 255
+    private static func validName(_ name: String, sealed: Bool = false) -> Bool {
+        let shape = sealed
+            ? (name.count == 32 && name.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) })
+            : name.lowercased().hasSuffix(".3105")
+        return shape && !name.contains("/") && !name.contains("\\") && !name.contains("..") && name.utf8.count <= 255
             && !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
     }
     private struct PackageDownload: Sendable {
@@ -289,30 +297,33 @@ enum OnlinePatchSync {
             let raw = try await download(manifestURL)
             let manifest = try JSONDecoder().decode(Manifest.self, from: raw)
             guard Set(manifest.patchers.map(\.name)).count == manifest.patchers.count,
-                  manifest.patchers.allSatisfy({ validName($0.name) && validHash($0.sha256) && ($0.imageSha256 == nil || validHash($0.imageSha256!)) }) else { throw SyncError.invalidCatalog }
+                  manifest.patchers.allSatisfy({ validName($0.name, sealed: $0.enc?.uppercased() == "A256GCM") && validHash($0.sha256) && ($0.imageSha256 == nil || validHash($0.imageSha256!)) }) else { throw SyncError.invalidCatalog }
             let packageRoot = try PatchProjectLibrary.packageRootURL()
             let previews = try previewRoot()
             let results = try await boundedDownloads(manifest.patchers) { entry in
-                let local = packageRoot.appendingPathComponent(entry.name)
+                let local = packageRoot.appendingPathComponent(localName(entry))
                 let data: Data
                 let changed: Bool
-                if let existing = try? PatchProjectLibrary.readPackage(at: local), digest(existing) == entry.sha256 {
+                let expected = entry.plainSha256 ?? entry.sha256
+                if let existing = try? PatchProjectLibrary.readPackage(at: local), digest(existing) == expected {
                     data = existing
                     changed = false
                 } else {
-                    data = try await download(resolve(entry.url, base: base))
-                    guard digest(data) == entry.sha256 else { throw SyncError.invalidCatalog }
+                    let blob = try await download(resolve(entry.url, base: base))
+                    guard digest(blob) == entry.sha256 else { throw SyncError.invalidCatalog }
+                    data = try SealedTransport.open(blob, enc: entry.enc)
+                    guard digest(data) == expected else { throw SyncError.invalidCatalog }
                     changed = true
                 }
                 _ = try PatchPackageCodec.inspect(data)
-                return PackageDownload(name: entry.name, data: data, changed: changed)
+                return PackageDownload(name: localName(entry), data: data, changed: changed)
             }
             let packages = results.map { ($0.name, $0.data) }
             let changed = results.contains { $0.changed }
             let metadata = try JSONEncoder().encode(manifest.patchers)
             let oldFiles = try FileManager.default.contentsOfDirectory(at: packageRoot, includingPropertiesForKeys: nil)
                 .filter { $0.pathExtension.lowercased() == "3105" }.map(\.lastPathComponent)
-            if changed || Set(oldFiles) != Set(manifest.patchers.map(\.name)) { try commit(packages, root: packageRoot) }
+            if changed || Set(oldFiles) != Set(manifest.patchers.map(localName)) { try commit(packages, root: packageRoot) }
             UserDefaults.standard.set(metadata, forKey: metadataKey)
             UserDefaults.standard.set(manifest.patchers.count, forKey: "dgzada.catalog.count")
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "realexternal.catalog.updated")

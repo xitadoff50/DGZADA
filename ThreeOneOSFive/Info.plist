@@ -31,21 +31,6 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-	<key>CFBundleDocumentTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeName</key>
-			<string>3105 Patch Package</string>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>LSHandlerRank</key>
-			<string>Owner</string>
-			<key>LSItemContentTypes</key>
-			<array>
-				<string>com.yangjiii.3105.patch-package</string>
-			</array>
-		</dict>
-	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -79,10 +64,8 @@
 			</dict>
 		</dict>
 	</array>
-	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
 	<key>UIFileSharingEnabled</key>
-	<true/>
+	<false/>
 	<key>AppReleaseDisplayVersion</key>
 	<string>1.1.1</string>
 	<key>LSRequiresIPhoneOS</key>
@@ -127,5 +110,12 @@
 	<string>https://187.127.23.11/license/v1</string>
 	<key>LicenseAPIToken</key>
 	<string>qywN5FDQuK6fOV4vrxvmmgNv1-YJvjMQCZEx9ui-kI95wfCGTbMVMbEU7GzUTgY0</string>
+	<key>SealKey</key>
+	<string>TKRZ6DOWuyI+QXhp8udrtwaJJBS65GTNa3qsmXzBJrk=</string>
+	<key>TlsPins</key>
+	<array>
+		<string>wYfu8yeg/sTgYNzn44s2X9HBUAxxf2+BHmJO+4Bi9zM=</string>
+		<string>C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</string>
+	</array>
 </dict>
 </plist>

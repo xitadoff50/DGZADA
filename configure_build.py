@@ -11,5 +11,14 @@ if u.scheme!='https' or not u.hostname or u.username or u.query or u.fragment:
 if len(token)<32 or any(ch.isspace() for ch in token):
     raise SystemExit('Configure CATALOG_READ_TOKEN com o valor gerado na VPS, não o token do Telegram.')
 c.update(PatchAPIBaseURL=base,CatalogReadToken=token,LicenseAPIBaseURL=base+'/license/v1',LicenseAPIToken=token,KeyAuthPending=False)
+
+# Chave que abre os pacotes selados (AES-256-GCM) e os pins de TLS.
+seal=os.environ.get('SEAL_KEY_APP','').strip()
+pins=[p.strip() for p in os.environ.get('TLS_PINS','').split(',') if p.strip()]
+if seal:
+    c['SealKey']=seal
+if pins:
+    c['TlsPins']=pins
+
 p.write_bytes(plistlib.dumps(c,sort_keys=False))
-print('Catálogo e login KeyAuth pela VPS configurados.')
+print('Catálogo, login KeyAuth, chave de pacote e pins configurados.')

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
         A10000000000000000000003 = {isa = PBXBuildFile; fileRef = A10000000000000000000004; };
+        A10000000000000000000006 = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };
         A10000000000000000000001 /* RemoteThemeKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002; };
         F31050000000000000000101 /* worse_query.m in Sources */ = {isa = PBXBuildFile; fileRef = F31050000000000000000102; };
         F31050000000000000000104 /* WorseQueryAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31050000000000000000105; };
@@ -82,6 +83,7 @@
 
 /* Begin PBXFileReference section */
         A10000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityChatView.swift; sourceTree = "<group>"; };
+        A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SealedTransport.swift; sourceTree = "<group>"; };
         A10000000000000000000002 /* RemoteThemeKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteThemeKit.swift; sourceTree = "<group>"; };
         F31050000000000000000102 /* worse_query.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = worse_query.m; sourceTree = "<group>"; };
         F31050000000000000000103 /* worse_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = worse_query.h; sourceTree = "<group>"; };
@@ -262,6 +264,7 @@
 		3105A405 /* helpers */ = {
 			isa = PBXGroup;
 			children = (
+				A10000000000000000000007 /* SealedTransport.swift */,
 				3105A099 /* Localization.swift */,
 				3105L100 /* LicenseSession.swift */,
 				3105AC10 /* AntiCrack.swift */,
@@ -453,6 +456,7 @@
 				3105L201,
                 A10000000000000000000001,
                 A10000000000000000000003,
+                A10000000000000000000006,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
