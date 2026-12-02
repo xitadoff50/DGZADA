@@ -2,6 +2,8 @@ import SwiftUI
 import Foundation
 import Combine
 import AVFoundation
+import CryptoKit
+import PhotosUI
 
 struct ChatMessage: Identifiable, Equatable, Codable {
     let id: Int
