@@ -40,9 +40,24 @@ final class LicenseSession: ObservableObject {
 
     // Namespaced for the TPD KeyAuth app so a key from an older IPA is never reused.
     private let savedKeyName = "tpd.keyauth.license.v1"
+    private let savedExpiryName = "tpd.keyauth.expiry.v1"
+    private let savedLifetimeName = "tpd.keyauth.lifetime.v1"
     private let deviceIDName = "rickmods.license.device"
     private let deviceKeychainService = "com.apple.mobile.MobileHouseArrest.license-device"
     private let deviceKeychainAccount = "installation-id"
+
+    init() {
+        // Reabre direto no app quando a key salva ainda esta valida.
+        guard let key = UserDefaults.standard.string(forKey: savedKeyName), !key.isEmpty else { return }
+        let lifetime = UserDefaults.standard.bool(forKey: savedLifetimeName)
+        let expiry = UserDefaults.standard.double(forKey: savedExpiryName)
+        guard lifetime || expiry > Date().timeIntervalSince1970 + 30 else { return }
+        let remaining = lifetime ? nil : expiry - Date().timeIntervalSince1970
+        guard let timer = LicenseCountdown(remainingSeconds: remaining, lifetime: lifetime) else { return }
+        countdown = timer
+        state = .authorized
+        message = "Acesso liberado!"
+    }
 
     var isAuthorized: Bool { state == .authorized }
     var isChecking: Bool { state == .checking }
@@ -233,11 +248,20 @@ final class LicenseSession: ObservableObject {
                 throw AuthError.rejected("Key expirada ou sem assinatura ativa.")
             }
             countdown = timer
+            UserDefaults.standard.set(expiry, forKey: savedExpiryName)
+            UserDefaults.standard.set(false, forKey: savedLifetimeName)
             if saveOnSuccess { UserDefaults.standard.set(key, forKey: savedKeyName) }
             message = "Acesso liberado!"
             state = .authorized
         } catch {
             sessionID = nil
+            if wasAuthorized, (error as? AuthError) == nil {
+                // Sem internet: mantem a licenca ja validada neste aparelho.
+                state = .authorized
+                isError = false
+                message = "Sem conexão — licença salva em uso"
+                return
+            }
             countdown = nil
             state = .locked
             isError = true
