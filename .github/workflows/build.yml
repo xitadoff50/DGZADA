@@ -1,0 +1,69 @@
+name: build-ipa
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mostrar Xcode e esquemas
+        run: |
+          set -x
+          xcodebuild -version
+          xcodebuild -project ThreeOneOSFive.xcodeproj -list || true
+
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ThreeOneOSFive.xcodeproj \
+            -scheme 3105 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            clean build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Erros
+        if: failure()
+        run: |
+          echo "==== ERROS ===="
+          grep -n "error:" "$RUNNER_TEMP/build.log" | head -80 || true
+          echo "==== AVISOS ===="
+          grep -n "warning:" "$RUNNER_TEMP/build.log" | head -40 || true
+
+      - name: Empacotar IPA
+        if: success()
+        run: |
+          set -euo pipefail
+          APP="$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          echo "app: $APP"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          ditto "$APP" "$RUNNER_TEMP/Payload/3105.app"
+          cd "$RUNNER_TEMP"
+          zip -qry 3105-unsigned.ipa Payload
+          shasum -a 256 3105-unsigned.ipa | tee 3105-unsigned.ipa.sha256
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ipa
+          path: |
+            ${{ runner.temp }}/3105-unsigned.ipa
+            ${{ runner.temp }}/3105-unsigned.ipa.sha256
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: log
+          path: ${{ runner.temp }}/build.log
