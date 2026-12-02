@@ -59,6 +59,10 @@ final class ChatService: ObservableObject {
     @Published var lockToast: String?
     @Published var viewing = false
     @Published var seenBy: [String: Int] = [:]
+    /// quem está digitando agora (nome) — some sozinho depois de alguns segundos
+    @Published var digitando: String?
+    private var digitandoAte: Date?
+    private var ultimoAvisoDigitando = Date.distantPast
     @Published var myHash = ""
     @Published var avatarVersions: [String: Int] = [:]
     /// WebSocket nao abre nesta rede: seguimos por HTTP (chega tudo igual)
@@ -452,6 +456,20 @@ final class ChatService: ObservableObject {
             if let who = obj["who"] as? String, let last = obj["last"] as? Int {
                 seenBy[who] = max(seenBy[who] ?? 0, last)
             }
+        case "typing":
+            if let who = obj["kh"] as? String, who != myHash {
+                let nome = (obj["name"] as? String) ?? "Alguém"
+                digitando = nome
+                digitandoAte = Date().addingTimeInterval(4)
+                let quando = digitandoAte
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) { [weak self] in
+                    guard let self else { return }
+                    if let limite = self.digitandoAte, let q = quando, limite == q, Date() >= q {
+                        self.digitando = nil
+                        self.digitandoAte = nil
+                    }
+                }
+            }
         case "msg":
             let msg = ChatMessage(
                 id: (obj["id"] as? Int) ?? 0,
@@ -484,6 +502,42 @@ final class ChatService: ObservableObject {
             }
         default:
             break
+        }
+    }
+
+    /// Avisa o servidor que você está digitando (no máximo 1 vez a cada 2,5 s).
+    func avisarDigitando() {
+        guard enabled, bannedFor == 0 else { return }
+        let agora = Date()
+        guard agora.timeIntervalSince(ultimoAvisoDigitando) > 2.5 else { return }
+        ultimoAvisoDigitando = agora
+        guard let socket, !modoLeve else { return }
+        let payload: [String: Any] = ["type": "typing"]
+        if let data = try? JSONSerialization.data(withJSONObject: payload),
+           let texto = String(data: data, encoding: .utf8) {
+            socket.send(.string(texto)) { _ in }
+        }
+    }
+
+    /// Quem já leu essa mensagem.
+    func quemViu(_ id: Int) async -> [ChatReader] {
+        guard id > 0, var comps = URLComponents(string: base + "/seen/who") else { return [] }
+        comps.queryItems = [
+            URLQueryItem(name: "key", value: storedKey),
+            URLQueryItem(name: "hwid", value: FilzaLicense.deviceHWID()),
+            URLQueryItem(name: "id", value: String(id))
+        ]
+        guard let url = comps.url else { return [] }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 12
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let lista = obj["readers"] as? [[String: Any]] else { return [] }
+        return lista.compactMap { item in
+            guard let nome = item["name"] as? String else { return nil }
+            return ChatReader(name: nome,
+                              kh: (item["kh"] as? String) ?? "",
+                              admin: (item["admin"] as? Bool) ?? false)
         }
     }
 
@@ -1203,6 +1257,7 @@ struct ChatBubble: View {
 
     @ObservedObject private var chat = ChatService.shared
     @State private var verFicha: String?
+    @State private var vendoQuemViu = false
 
     private var timeText: String {
         let date = Date(timeIntervalSince1970: message.at)
@@ -1307,8 +1362,14 @@ struct ChatBubble: View {
         )) { alvo in
             ChatUserSheet(kh: alvo.kh, pal: pal)
         }
+        .sheet(isPresented: $vendoQuemViu) {
+            ChatReadersSheet(messageId: message.id, pal: pal)
+        }
         .contextMenu {
             Button { onReply() } label: { Label("Responder", systemImage: "arrowshape.turn.up.left") }
+            if mine {
+                Button { vendoQuemViu = true } label: { Label("Quem viu", systemImage: "eye") }
+            }
             if mine {
                 Button(role: .destructive) { Task { @MainActor in chat.deleteForAll(message.id) } } label: {
                     Label("Apagar para todos", systemImage: "trash")
@@ -1841,10 +1902,17 @@ struct ChatView: View {
                     Circle()
                         .fill(chat.connected ? Color(red: 0.55, green: 1, blue: 0.6) : Color.orange)
                         .frame(width: 6, height: 6)
-                    Text(chat.groupBio.isEmpty ? (chat.connected ? "chat da tropa · online" : "conectando...") : chat.groupBio)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color.white.opacity(0.85))
-                        .lineLimit(1)
+                    if let quem = chat.digitando {
+                        Text("\(quem) está digitando…")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color(red: 1.0, green: 0.82, blue: 0.55))
+                            .lineLimit(1)
+                    } else {
+                        Text(chat.groupBio.isEmpty ? (chat.connected ? "chat da tropa · online" : "conectando...") : chat.groupBio)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color.white.opacity(0.85))
+                            .lineLimit(1)
+                    }
                 }
             }
             .foregroundStyle(.white)
@@ -1993,6 +2061,9 @@ struct ChatView: View {
                     TextField("Mensagem", text: $draft, axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(1...4)
+                        .onChange(of: draft) { novo in
+                            if !novo.isEmpty { chat.avisarDigitando() }
+                        }
                         .foregroundStyle(pal.text)
                         .tint(pal.accent)
                         .onSubmit(sendNow)
@@ -2626,6 +2697,79 @@ struct ChatSetupView: View {
         .buttonStyle(.plain)
         .disabled(!nomeValido || salvando)
         .opacity(nomeValido ? 1 : 0.55)
+    }
+}
+
+struct ChatReader: Identifiable {
+    let name: String
+    let kh: String
+    let admin: Bool
+    var id: String { kh.isEmpty ? name : kh }
+}
+
+/// Lista de quem já leu a mensagem (aparece no menu "Quem viu").
+struct ChatReadersSheet: View {
+    let messageId: Int
+    let pal: ChatPalette
+    @Environment(\.dismiss) private var dismiss
+    @State private var leitores: [ChatReader] = []
+    @State private var carregando = true
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if carregando {
+                    ProgressView("Carregando...")
+                        .tint(pal.accent)
+                        .foregroundStyle(pal.sub)
+                } else if leitores.isEmpty {
+                    VStack(spacing: 8) {
+                        Image(systemName: "eye.slash")
+                            .font(.system(size: 30))
+                            .foregroundStyle(pal.sub)
+                        Text("Ninguém viu ainda")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(pal.text)
+                        Text("Quando alguém abrir o chat, aparece aqui.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(pal.sub)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    List(leitores) { pessoa in
+                        HStack(spacing: 10) {
+                            ChatAvatar(kh: pessoa.kh, name: pessoa.name, size: 34)
+                            ChatNameText(name: pessoa.name, admin: pessoa.admin, size: 14)
+                            Spacer(minLength: 0)
+                            if pessoa.admin {
+                                Image(systemName: "crown.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(Color(red: 1, green: 0.85, blue: 0.3))
+                            }
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(pal.tick)
+                        }
+                        .listRowBackground(pal.bar)
+                    }
+                    .scrollContentBackground(.hidden)
+                }
+            }
+            .background(pal.bg.ignoresSafeArea())
+            .navigationTitle(leitores.isEmpty ? "Quem viu" : "Quem viu (\(leitores.count))")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fechar") { dismiss() }
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(pal.accent)
+                }
+            }
+            .task {
+                leitores = await ChatService.shared.quemViu(messageId)
+                carregando = false
+            }
+        }
     }
 }
 
