@@ -112,7 +112,7 @@
 	<key>MinimumOSVersion</key>
 	<string>16.0</string>
 	<key>CatalogReadToken</key>
-	<string>qywN5FDQuK6fOV4vrxvmmgNv1-YJvjMQCZEx9ui-kI95wfCGTbMVMbEU7GzUTgYe</string>
+	<string>qywN5FDQuK6fOV4vrxvmmgNv1-YJvjMQCZEx9ui-kI95wfCGTbMVMbEU7GzUTgY0</string>
 	<key>KeyAuthPending</key>
 	<false/>
 	<key>KEYAUTH_NAME</key>
@@ -126,6 +126,6 @@
 	<key>LicenseAPIBaseURL</key>
 	<string>https://187.127.23.11/license/v1</string>
 	<key>LicenseAPIToken</key>
-	<string>qywN5FDQuK6fOV4vrxvmmgNv1-YJvjMQCZEx9ui-kI95wfCGTbMVMbEU7GzUTgYe</string>
+	<string>qywN5FDQuK6fOV4vrxvmmgNv1-YJvjMQCZEx9ui-kI95wfCGTbMVMbEU7GzUTgY0</string>
 </dict>
 </plist>
