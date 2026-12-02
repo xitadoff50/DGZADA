@@ -1026,17 +1026,18 @@ final class ChatService: ObservableObject {
 
 struct ChatPalette {
     let dark: Bool
-    var bg: Color { dark ? Color(red: 0.043, green: 0.078, blue: 0.102) : Color(red: 0.937, green: 0.918, blue: 0.886) }
-    var header: Color { dark ? Color(red: 0.122, green: 0.173, blue: 0.204) : Color(red: 0.0, green: 0.502, blue: 0.412) }
-    var bar: Color { dark ? Color(red: 0.122, green: 0.173, blue: 0.204) : Color(red: 0.941, green: 0.933, blue: 0.914) }
-    var incoming: Color { dark ? Color(red: 0.125, green: 0.173, blue: 0.2) : .white }
-    var outgoing: Color { dark ? Color(red: 0.0, green: 0.361, blue: 0.294) : Color(red: 0.851, green: 0.992, blue: 0.827) }
-    var text: Color { dark ? Color(red: 0.914, green: 0.929, blue: 0.937) : Color(red: 0.067, green: 0.106, blue: 0.129) }
-    var sub: Color { dark ? Color(red: 0.522, green: 0.584, blue: 0.616) : Color(red: 0.4, green: 0.45, blue: 0.46) }
-    var field: Color { dark ? Color(red: 0.157, green: 0.212, blue: 0.243) : .white }
-    var tick: Color { dark ? Color(red: 0.33, green: 0.72, blue: 0.98) : Color(red: 0.2, green: 0.55, blue: 0.85) }
-    var accent: Color { dark ? Color(red: 0.0, green: 0.66, blue: 0.54) : Color(red: 0.0, green: 0.502, blue: 0.412) }
-    var separator: Color { dark ? Color(red: 0.11, green: 0.157, blue: 0.184) : Color(red: 0.886, green: 0.878, blue: 0.855) }
+    // Identidade TROPA DO D: preto quente e vermelho.
+    var bg: Color { dark ? Color(red: 0.055, green: 0.043, blue: 0.047) : Color(red: 0.968, green: 0.949, blue: 0.949) }
+    var header: Color { dark ? Color(red: 0.36, green: 0.035, blue: 0.055) : Color(red: 0.72, green: 0.05, blue: 0.09) }
+    var bar: Color { dark ? Color(red: 0.105, green: 0.075, blue: 0.082) : Color(red: 0.957, green: 0.933, blue: 0.933) }
+    var incoming: Color { dark ? Color(red: 0.145, green: 0.108, blue: 0.115) : .white }
+    var outgoing: Color { dark ? Color(red: 0.37, green: 0.055, blue: 0.082) : Color(red: 1.0, green: 0.878, blue: 0.886) }
+    var text: Color { dark ? Color(red: 0.965, green: 0.933, blue: 0.937) : Color(red: 0.105, green: 0.063, blue: 0.071) }
+    var sub: Color { dark ? Color(red: 0.647, green: 0.561, blue: 0.573) : Color(red: 0.451, green: 0.376, blue: 0.388) }
+    var field: Color { dark ? Color(red: 0.161, green: 0.118, blue: 0.129) : .white }
+    var tick: Color { dark ? Color(red: 1.0, green: 0.478, blue: 0.478) : Color(red: 0.831, green: 0.114, blue: 0.169) }
+    var accent: Color { dark ? Color(red: 0.929, green: 0.157, blue: 0.204) : Color(red: 0.776, green: 0.055, blue: 0.106) }
+    var separator: Color { dark ? Color(red: 0.176, green: 0.133, blue: 0.141) : Color(red: 0.902, green: 0.871, blue: 0.875) }
 }
 
 // MARK: - Papel de parede (desenhado uma vez e reaproveitado)
@@ -1049,8 +1050,8 @@ enum ChatWallpaper {
         let side: CGFloat = 260
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
         let base = dark
-            ? UIColor(red: 0.043, green: 0.078, blue: 0.102, alpha: 1)
-            : UIColor(red: 0.937, green: 0.918, blue: 0.886, alpha: 1)
+            ? UIColor(red: 0.055, green: 0.043, blue: 0.047, alpha: 1)
+            : UIColor(red: 0.968, green: 0.949, blue: 0.949, alpha: 1)
         let tint = dark
             ? UIColor(white: 1.0, alpha: 0.045)
             : UIColor(white: 0.0, alpha: 0.035)
@@ -1821,8 +1822,8 @@ struct ChatView: View {
                             .scaledToFill()
                             .clipShape(Circle())
                     } else {
-                        Image(systemName: "bubble.left.and.bubble.right.fill")
-                            .font(.system(size: 14, weight: .bold))
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.white)
                     }
                 }
@@ -1832,14 +1833,15 @@ struct ChatView: View {
 
             Button { showGroup = true } label: {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Chat das IPAs")
-                    .font(.system(size: 16, weight: .semibold))
+                Text("TROPA DO D")
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .tracking(0.6)
                     .foregroundStyle(.white)
                 HStack(spacing: 4) {
                     Circle()
                         .fill(chat.connected ? Color(red: 0.55, green: 1, blue: 0.6) : Color.orange)
                         .frame(width: 6, height: 6)
-                    Text(chat.groupBio.isEmpty ? (chat.connected ? "online" : "conectando...") : chat.groupBio)
+                    Text(chat.groupBio.isEmpty ? (chat.connected ? "chat da tropa · online" : "conectando...") : chat.groupBio)
                         .font(.system(size: 11))
                         .foregroundStyle(Color.white.opacity(0.85))
                         .lineLimit(1)
@@ -2413,116 +2415,31 @@ struct ChatSetupView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                VStack(spacing: 6) {
-                    Text("Bem-vindo ao chat")
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
-                        .foregroundStyle(pal.text)
-                    Text("Esse é o chat das IPAs. Escolha como você quer aparecer e pronto.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(pal.sub)
-                        .multilineTextAlignment(.center)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 18) {
+                    hero
+                    fotoEscolha
+                    campoNome
+                    regras
+                    if pronto { confirmacao }
+                    botaoEntrar
                 }
-                .padding(.top, 10)
-                ZStack {
-                    Circle().fill(pal.accent.opacity(0.18))
-                    if let foto, let img = UIImage(data: foto) {
-                        Image(uiImage: img)
-                            .resizable()
-                            .scaledToFill()
-                            .clipShape(Circle())
-                    } else {
-                        Image(systemName: "person.fill")
-                            .font(.system(size: 34))
-                            .foregroundStyle(pal.accent)
-                    }
-                }
-                .frame(width: 96, height: 96)
-                .padding(.top, 12)
-
-                VStack(spacing: 4) {
-                    PhotosPicker(selection: $item, matching: .images) {
-                        Text(foto == nil ? "Escolher foto" : "Trocar foto")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(pal.accent)
-                    }
-                    Text("Sem foto ou nome impróprio: castigo e depois ban.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(pal.sub)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Escolha seu nome no chat")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(pal.sub)
-                    TextField("Seu nome", text: $nome)
-                        .textFieldStyle(.plain)
-                        .onChange(of: nome) { novo in
-                            if novo.count > 20 { nome = String(novo.prefix(20)) }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(pal.field, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(pal.text)
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("Regras rápidas", systemImage: "exclamationmark.shield")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(pal.sub)
-                    Text("Sem nome ou foto imprópria. Xingamento, spam e conteúdo adulto dão castigo e depois banimento do chat.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(pal.sub)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(pal.field.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
-
-                Spacer(minLength: 0)
-
-                if pronto {
-                    VStack(spacing: 6) {
-                        Image(systemName: "checkmark.seal.fill")
-                            .font(.system(size: 30))
-                            .foregroundStyle(pal.accent)
-                        Text("Parabéns, seu perfil foi criado!")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(pal.text)
-                        Text("Já pode conversar no chat.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(pal.sub)
-                    }
-                    .padding(.bottom, 6)
-                }
-                Button {
-                    salvando = true
-                    Task {
-                        await chat.saveProfile(name: nome.trimmingCharacters(in: .whitespacesAndNewlines), jpeg: foto)
-                        salvando = false
-                        pronto = true
-                        try? await Task.sleep(nanoseconds: 1_100_000_000)
-                        chat.needsSetup = false
-                        dismiss()
-                    }
-                } label: {
-                    HStack {
-                        if salvando { ProgressView().tint(.white) }
-                        Text(salvando ? "Entrando..." : "Entrar no chat")
-                            .font(.system(size: 15, weight: .bold))
-                    }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(pal.accent, in: RoundedRectangle(cornerRadius: 14))
-                }
-                .buttonStyle(.plain)
-                .disabled(!nomeValido || salvando)
-                .padding(.bottom, 14)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 18)
-            .background(pal.bg.ignoresSafeArea())
-            .navigationTitle("Bem-vindo ao chat")
+            .background(fundo.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("TROPA DO D")
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .tracking(1.4)
+                        .foregroundStyle(.white)
+                }
+            }
+            .toolbarBackground(pal.header, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .onChange(of: item) { novo in
                 guard let novo else { return }
                 Task {
@@ -2538,6 +2455,177 @@ struct ChatSetupView: View {
                 }
             }
         }
+    }
+
+    private var fundo: some View {
+        ZStack {
+            pal.bg
+            LinearGradient(colors: [pal.accent.opacity(darkTheme ? 0.26 : 0.14), .clear],
+                           startPoint: .top, endPoint: .center)
+        }
+    }
+
+    private var hero: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(colors: [pal.accent.opacity(0.55), pal.accent.opacity(0.02)],
+                                         center: .center, startRadius: 2, endRadius: 86))
+                    .frame(width: 150, height: 150)
+                Circle()
+                    .fill(Color.black.opacity(0.45))
+                    .frame(width: 94, height: 94)
+                Circle()
+                    .stroke(pal.accent, lineWidth: 2.5)
+                    .frame(width: 94, height: 94)
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 42, weight: .black))
+                    .foregroundStyle(pal.accent)
+                    .shadow(color: pal.accent.opacity(0.8), radius: 12)
+            }
+            .padding(.top, 4)
+
+            Text("TROPA DO D")
+                .font(.system(size: 27, weight: .black, design: .rounded))
+                .tracking(2)
+                .foregroundStyle(pal.text)
+
+            Text("CHAT OFICIAL")
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(4)
+                .foregroundStyle(pal.accent)
+
+            Text("Escolha sua imagem e o nome que você quer usar.\nÉ assim que a tropa vai te ver no chat.")
+                .font(.system(size: 12.5))
+                .foregroundStyle(pal.sub)
+                .multilineTextAlignment(.center)
+                .padding(.top, 2)
+        }
+    }
+
+    private var fotoEscolha: some View {
+        VStack(spacing: 10) {
+            ZStack(alignment: .bottomTrailing) {
+                ZStack {
+                    Circle().fill(pal.accent.opacity(0.14))
+                    if let foto, let img = UIImage(data: foto) {
+                        Image(uiImage: img)
+                            .resizable()
+                            .scaledToFill()
+                            .clipShape(Circle())
+                    } else {
+                        Image(systemName: "person.crop.circle.badge.plus")
+                            .font(.system(size: 36))
+                            .foregroundStyle(pal.accent)
+                    }
+                }
+                .frame(width: 108, height: 108)
+                .overlay(Circle().stroke(pal.accent.opacity(0.7), lineWidth: 1.5))
+
+                PhotosPicker(selection: $item, matching: .images) {
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(pal.accent, in: Circle())
+                        .overlay(Circle().stroke(pal.bg, lineWidth: 2))
+                }
+            }
+            Text(foto == nil ? "Escolha sua foto" : "Trocar foto")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(pal.accent)
+        }
+    }
+
+    private var campoNome: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("SEU NOME NA TROPA")
+                .font(.system(size: 10.5, weight: .heavy))
+                .tracking(1.2)
+                .foregroundStyle(pal.sub)
+            TextField("Como quer ser chamado?", text: $nome)
+                .textFieldStyle(.plain)
+                .onChange(of: nome) { novo in
+                    if novo.count > 20 { nome = String(novo.prefix(20)) }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 13)
+                .background(pal.field, in: RoundedRectangle(cornerRadius: 13))
+                .overlay(RoundedRectangle(cornerRadius: 13).stroke(pal.accent.opacity(nome.isEmpty ? 0.25 : 0.65), lineWidth: 1))
+                .foregroundStyle(pal.text)
+        }
+    }
+
+    private var regras: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.shield.fill")
+                    .font(.system(size: 12, weight: .bold))
+                Text("REGRAS DA TROPA")
+                    .font(.system(size: 10.5, weight: .heavy))
+                    .tracking(1)
+            }
+            .foregroundStyle(pal.accent)
+            Text("Sem nome ou foto imprópria. Xingamento, spam e conteúdo adulto dão castigo e depois banimento do chat.")
+                .font(.system(size: 12))
+                .foregroundStyle(pal.sub)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(pal.field.opacity(0.65), in: RoundedRectangle(cornerRadius: 13))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(pal.accent.opacity(0.18), lineWidth: 1))
+    }
+
+    private var confirmacao: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "checkmark.seal.fill")
+                .font(.system(size: 30))
+                .foregroundStyle(pal.accent)
+            Text("Parabéns, seu perfil foi criado!")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(pal.text)
+            Text("Já pode conversar com a tropa.")
+                .font(.system(size: 12))
+                .foregroundStyle(pal.sub)
+        }
+    }
+
+    private var botaoEntrar: some View {
+        Button {
+            salvando = true
+            Task {
+                await chat.saveProfile(name: nome.trimmingCharacters(in: .whitespacesAndNewlines), jpeg: foto)
+                salvando = false
+                pronto = true
+                try? await Task.sleep(nanoseconds: 1_100_000_000)
+                chat.needsSetup = false
+                dismiss()
+            }
+        } label: {
+            HStack(spacing: 8) {
+                if salvando {
+                    ProgressView().tint(.white)
+                } else {
+                    Image(systemName: "flame.fill").font(.system(size: 14, weight: .bold))
+                }
+                Text(salvando ? "ENTRANDO..." : "ENTRAR NA TROPA")
+                    .font(.system(size: 14.5, weight: .heavy))
+                    .tracking(0.8)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 15)
+            .background(
+                LinearGradient(colors: [pal.accent, pal.accent.opacity(0.75)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 15)
+            )
+            .shadow(color: pal.accent.opacity(0.45), radius: 10, y: 4)
+        }
+        .buttonStyle(.plain)
+        .disabled(!nomeValido || salvando)
+        .opacity(nomeValido ? 1 : 0.55)
     }
 }
 

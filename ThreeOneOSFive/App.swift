@@ -20,6 +20,7 @@ struct ThreeOneOSFiveApp: App {
         let securityOk = AntiCrack.verifyAtLaunch()
         log("app: anticrack boot check — \(securityOk ? "ok" : "BLOCKED")")
         try? PatchProjectLibrary.replaceBundledLibraryIfNeeded()
+        PrivacidadeArquivos.limparDocuments()
         log("app: 3105 launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 

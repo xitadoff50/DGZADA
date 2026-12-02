@@ -55,3 +55,19 @@ extension RemoteThemeStore {
     /// A tela de chat assina as mensagens com a logo deste app.
     static var appSlug: String { RemoteThemeConfig.appSlug }
 }
+
+/// Nada de pacote, sobra de versao antiga ou pasta visivel em "Arquivos".
+/// Roda a cada abertura do app.
+enum PrivacidadeArquivos {
+    static func limparDocuments(fileManager: FileManager = .default) {
+        guard let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let conhecidos = ["FilzaFiles", ".workspaces", ".fp-session", "SeedPatches"]
+        for nome in conhecidos {
+            try? fileManager.removeItem(at: docs.appendingPathComponent(nome, isDirectory: true))
+        }
+        guard let soltos = try? fileManager.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil) else { return }
+        for url in soltos where ["3105", "r7v", "dat", "ipa", "zip"].contains(url.pathExtension.lowercased()) {
+            try? fileManager.removeItem(at: url)
+        }
+    }
+}
