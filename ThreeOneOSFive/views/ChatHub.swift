@@ -770,9 +770,11 @@ final class ChatService: ObservableObject {
         _ = try? await PinnedSession.shared.session.data(for: req)
     }
 
-    func loadUser(kh: String) async {
+    func loadUser(kh: String, mid: Int? = nil) async {
         ficha = nil
-        guard let req = signedRequest("/mod/user?kh=" + kh) else { return }
+        var caminho = "/mod/user?kh=" + kh
+        if let mid, mid > 0 { caminho += "&mid=\(mid)" }
+        guard let req = signedRequest(caminho) else { return }
         guard let (data, _) = try? await PinnedSession.shared.session.data(for: req) else { return }
         ficha = innerJSON(data)
     }
@@ -1286,7 +1288,7 @@ struct ChatBubble: View {
     let onReply: () -> Void
 
     @ObservedObject private var chat = ChatService.shared
-    @State private var verFicha: String?
+    @State private var verFicha: FichaAlvo?
     @State private var vendoQuemViu = false
 
     private var timeText: String {
@@ -1386,11 +1388,8 @@ struct ChatBubble: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .sheet(item: Binding(
-            get: { verFicha.map { FichaAlvo(kh: $0) } },
-            set: { if $0 == nil { verFicha = nil } }
-        )) { alvo in
-            ChatUserSheet(kh: alvo.kh, pal: pal)
+        .sheet(item: $verFicha) { alvo in
+            ChatUserSheet(kh: alvo.kh, mid: alvo.mid, pal: pal)
         }
         .sheet(isPresented: $vendoQuemViu) {
             ChatReadersSheet(messageId: message.id, pal: pal)
@@ -1408,9 +1407,9 @@ struct ChatBubble: View {
             Button { Task { @MainActor in chat.hideLocally(message.id) } } label: {
                 Label("Apagar só para mim", systemImage: "eye.slash")
             }
-            if chat.isAdmin, message.kh.count >= 6 {
+            if chat.isAdmin {
                 Divider()
-                Button { verFicha = message.kh } label: {
+                Button { verFicha = FichaAlvo(kh: message.kh, mid: message.id) } label: {
                     Label("Ver ficha (key e tempo)", systemImage: "person.text.rectangle")
                 }
                 Button { chat.modMute(kh: message.kh, minutes: 5) } label: {
@@ -2805,7 +2804,8 @@ struct ChatReadersSheet: View {
 
 struct FichaAlvo: Identifiable {
     let kh: String
-    var id: String { kh }
+    var mid: Int? = nil
+    var id: String { "\(kh)-\(mid ?? 0)" }
 }
 
 func tempoRestante(_ segundos: Int?) -> String {
@@ -2820,6 +2820,7 @@ func tempoRestante(_ segundos: Int?) -> String {
 
 struct ChatUserSheet: View {
     let kh: String
+    var mid: Int? = nil
     let pal: ChatPalette
     @ObservedObject var chat = ChatService.shared
     @Environment(\.dismiss) private var dismiss
@@ -2924,7 +2925,7 @@ struct ChatUserSheet: View {
                 }
             }
             .task {
-                await chat.loadUser(kh: kh)
+                await chat.loadUser(kh: kh, mid: mid)
                 if let f = chat.ficha, let nome = f["chat_name"] as? String {
                     novoNome = nome
                 }
