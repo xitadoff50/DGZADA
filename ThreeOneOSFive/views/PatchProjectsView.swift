@@ -282,11 +282,11 @@ struct PatchProjectsView: View {
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape").font(.title3).foregroundStyle(.white)
                     .frame(width: 46, height: 46)
-                    .background(Color(white: 0.18), in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.20)))
             }.accessibilityLabel("Configurações")
         }.padding(14)
-            .background(Color(white: 0.10).opacity(0.97), in: RoundedRectangle(cornerRadius: 20))
+            .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(AppTheme.accent.opacity(0.50)))
     }
 
@@ -332,12 +332,12 @@ struct PatchProjectsView: View {
             }
         }
         .padding(22)
-        .background(Color(white: 0.10).opacity(0.97), in: RoundedRectangle(cornerRadius: 26))
+        .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 26))
         .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.white.opacity(0.22)))
     }
 
     private var panelBackground: some View {
-        RoundedRectangle(cornerRadius: 24).fill(Color(white: 0.07).opacity(0.92))
+        RoundedRectangle(cornerRadius: 24).fill(Color.black.opacity(0.18))
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(AppTheme.accent.opacity(0.30)))
     }
 
@@ -365,7 +365,7 @@ struct PatchProjectsView: View {
                         .accessibilityLabel("Limpar busca")
                 }
             }.padding(14)
-                .background(Color(white: 0.14).opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
+                .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.20)))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
@@ -375,7 +375,7 @@ struct PatchProjectsView: View {
                                 .font(.system(size: 12, weight: .bold))
                                 .padding(.horizontal, 16).frame(minHeight: 46)
                                 .foregroundStyle(selectedCategory == category ? .white : .white.opacity(0.6))
-                                .background(selectedCategory == category ? AppTheme.accent : Color(white: 0.17).opacity(0.95), in: Capsule())
+                                .background(selectedCategory == category ? AppTheme.accent : Color.white.opacity(0.08), in: Capsule())
                         }.buttonStyle(.plain)
                         .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
                     }
@@ -432,7 +432,7 @@ struct PatchProjectsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(white: 0.14).opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
+                .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.55)))
                 .overlay(alignment: .leading) {
                     Capsule().fill(Color.red).frame(width: 3, height: 32).padding(.leading, 0.5)
@@ -591,7 +591,7 @@ struct PatchProjectsView: View {
             }
         }.padding(14)
             .frame(maxWidth: .infinity, minHeight: hasPreview ? 112 : 80, alignment: .leading)
-            .background(Color(white: 0.13).opacity(0.97), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color.black.opacity(0.52), in: RoundedRectangle(cornerRadius: 16))
             .overlay(PatchLightningBorder(isActive: active))
     }
 
