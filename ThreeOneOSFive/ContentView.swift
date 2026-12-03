@@ -22,7 +22,10 @@ struct LicenseAccessGateView<Content: View>: View {
                 if license.isAuthorized {
                     content()
                         .environmentObject(license)
-                        .task { await OnlinePatchSync.synchronizeIfConfigured() }
+                        .task {
+                            await OnlinePatchSync.synchronizeIfConfigured()
+                            await ChatService.shared.registrarNoServidor()
+                        }
                         .transition(.opacity)
                 } else {
                     LicenseLoginView(license: license)

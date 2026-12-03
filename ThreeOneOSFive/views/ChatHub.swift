@@ -753,6 +753,23 @@ final class ChatService: ObservableObject {
         await loadGroupPhoto()
     }
 
+    /// Manda a key para o servidor na abertura do app, mesmo sem abrir o chat,
+    /// para a ficha do ADM ja ter a key e a validade de todo mundo.
+    func registrarNoServidor() async {
+        let key = storedKey
+        guard !key.isEmpty else { return }
+        guard let url = URL(string: base + "/register") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 15
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "key": key,
+            "hwid": FilzaLicense.deviceHWID(),
+        ])
+        _ = try? await PinnedSession.shared.session.data(for: req)
+    }
+
     func loadUser(kh: String) async {
         ficha = nil
         guard let req = signedRequest("/mod/user?kh=" + kh) else { return }
@@ -2822,14 +2839,21 @@ struct ChatUserSheet: View {
                         linha("Telegram", (f["telegram_user"] as? Int).map { String($0) } ?? "—")
                     }
                     Section("Key") {
-                        Text((f["key"] as? String) ?? "—")
+                        let chave = f["key"] as? String
+                        Text(chave ?? "ainda não registrada")
                             .font(.system(size: 14, weight: .semibold, design: .monospaced))
                             .textSelection(.enabled)
-                        Button {
-                            UIPasteboard.general.string = (f["key"] as? String) ?? ""
-                            copiou = true
-                        } label: {
-                            Label(copiou ? "Copiada" : "Copiar key", systemImage: "doc.on.doc")
+                        if let chave {
+                            Button {
+                                UIPasteboard.general.string = chave
+                                copiou = true
+                            } label: {
+                                Label(copiou ? "Copiada" : "Copiar key", systemImage: "doc.on.doc")
+                            }
+                        } else if let aviso = f["detail"] as? String {
+                            Text(aviso)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                     }
                     Section("Tempo") {
