@@ -2,6 +2,54 @@ import Foundation
 import Security
 import CryptoKit
 
+// MARK: - Cofre da licenca
+// A key fica no Keychain (sobrevive a desinstalar e a atualizar o app). O
+// UserDefaults continua sendo lido apenas para migrar quem ja tinha a key la.
+enum LicenseVault {
+    private static let service = "com.apple.mobile.MobileHouseArrest.license-vault"
+
+    static func read(_ account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let value = String(data: data, encoding: .utf8) else { return nil }
+        return value
+    }
+
+    static func write(_ value: String, account: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let attributes: [String: Any] = [
+            kSecValueData as String: Data(value.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
+        if SecItemUpdate(query as CFDictionary, attributes as CFDictionary) == errSecItemNotFound {
+            var item = query
+            attributes.forEach { item[$0.key] = $0.value }
+            _ = SecItemAdd(item as CFDictionary, nil)
+        }
+    }
+
+    static func erase(_ account: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        _ = SecItemDelete(query as CFDictionary)
+    }
+}
+
 @MainActor
 final class LicenseSession: ObservableObject {
     enum State: Equatable {
@@ -38,6 +86,40 @@ final class LicenseSession: ObservableObject {
 
     private var sessionID: String?
 
+    /// Key salva: cofre do Keychain primeiro; se so existir no UserDefaults
+    /// (versao antiga), migra na hora para o cofre.
+    var storedKey: String? {
+        if let salva = LicenseVault.read("license-key"), !salva.isEmpty { return salva }
+        if let antiga = UserDefaults.standard.string(forKey: savedKeyName), !antiga.isEmpty {
+            LicenseVault.write(antiga, account: "license-key")
+            return antiga
+        }
+        return nil
+    }
+
+    var storedExpiry: Double {
+        if let texto = LicenseVault.read("license-expiry"), let valor = Double(texto) { return valor }
+        let antiga = UserDefaults.standard.double(forKey: savedExpiryName)
+        if antiga > 0 { LicenseVault.write(String(antiga), account: "license-expiry") }
+        return antiga
+    }
+
+    var storedLifetime: Bool {
+        if let texto = LicenseVault.read("license-lifetime") { return texto == "1" }
+        let antiga = UserDefaults.standard.bool(forKey: savedLifetimeName)
+        if antiga { LicenseVault.write("1", account: "license-lifetime") }
+        return antiga
+    }
+
+    private func remember(key: String?, expiry: Double, lifetime: Bool) {
+        if let key, !key.isEmpty { LicenseVault.write(key, account: "license-key") }
+        LicenseVault.write(String(expiry), account: "license-expiry")
+        LicenseVault.write(lifetime ? "1" : "0", account: "license-lifetime")
+        UserDefaults.standard.set(expiry, forKey: savedExpiryName)
+        UserDefaults.standard.set(lifetime, forKey: savedLifetimeName)
+        if let key, !key.isEmpty { UserDefaults.standard.set(key, forKey: savedKeyName) }
+    }
+
     // Namespaced for the TPD KeyAuth app so a key from an older IPA is never reused.
     private let savedKeyName = "tpd.keyauth.license.v1"
     private let savedExpiryName = "tpd.keyauth.expiry.v1"
@@ -47,29 +129,36 @@ final class LicenseSession: ObservableObject {
     private let deviceKeychainAccount = "installation-id"
 
     init() {
-        // Reabre direto no app quando a key salva ainda esta valida.
-        guard let key = UserDefaults.standard.string(forKey: savedKeyName), !key.isEmpty else { return }
-        let lifetime = UserDefaults.standard.bool(forKey: savedLifetimeName)
-        let expiry = UserDefaults.standard.double(forKey: savedExpiryName)
-        guard lifetime || expiry > Date().timeIntervalSince1970 + 30 else { return }
-        let remaining = lifetime ? nil : expiry - Date().timeIntervalSince1970
-        guard let timer = LicenseCountdown(remainingSeconds: remaining, lifetime: lifetime) else { return }
-        countdown = timer
-        state = .authorized
-        message = "Acesso liberado!"
+        // Reabre direto no app com a key guardada no aparelho (cofre do Keychain).
+        guard let key = storedKey, !key.isEmpty else { return }
+        let lifetime = storedLifetime
+        let expiry = storedExpiry
+        if lifetime || expiry > Date().timeIntervalSince1970 + 30 {
+            let remaining = lifetime ? nil : expiry - Date().timeIntervalSince1970
+            if let timer = LicenseCountdown(remainingSeconds: remaining, lifetime: lifetime) {
+                countdown = timer
+                state = .authorized
+                message = "Acesso liberado!"
+                return
+            }
+        }
+        // Tem a key mas nao tem validade confiavel: valida sozinho, sem pedir de novo.
+        state = .checking
+        message = "Revalidando sua licença…"
+        Task { await self.restoreAccess() }
     }
 
     var isAuthorized: Bool { state == .authorized }
     var isChecking: Bool { state == .checking }
 
     func restoreAccess() async {
-        guard let key = UserDefaults.standard.string(forKey: savedKeyName), !key.isEmpty else { return }
+        guard let key = storedKey, !key.isEmpty else { return }
         await submit(key: key, endpoint: "check", saveOnSuccess: false)
     }
 
     func chatAccessKey() -> String? {
         guard isAuthorized else { return nil }
-        return UserDefaults.standard.string(forKey: savedKeyName)
+        return storedKey
     }
 
     func activate(key: String) async {
@@ -248,9 +337,7 @@ final class LicenseSession: ObservableObject {
                 throw AuthError.rejected("Key expirada ou sem assinatura ativa.")
             }
             countdown = timer
-            UserDefaults.standard.set(expiry, forKey: savedExpiryName)
-            UserDefaults.standard.set(false, forKey: savedLifetimeName)
-            if saveOnSuccess { UserDefaults.standard.set(key, forKey: savedKeyName) }
+            remember(key: saveOnSuccess ? key : (storedKey ?? key), expiry: expiry, lifetime: false)
             message = "Acesso liberado!"
             state = .authorized
         } catch {

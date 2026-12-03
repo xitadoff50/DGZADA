@@ -10,6 +10,7 @@ enum FilzaLicense {
     }
 
     static func savedKey() -> String? {
+        if let salva = LicenseVault.read("license-key"), !salva.isEmpty { return salva }
         guard let chave = UserDefaults.standard.string(forKey: "tpd.keyauth.license.v1"),
               !chave.isEmpty else { return nil }
         return chave
