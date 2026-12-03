@@ -276,17 +276,18 @@ struct PatchProjectsView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 FlowTitle(title: "EXTERNAL DO D").font(.system(size: 20, weight: .black, design: .rounded))
-                Text("SEU PAINEL • SUA IDENTIDADE").font(.system(size: 8, weight: .bold)).tracking(1.5).foregroundStyle(.secondary)
+                Text("SEU PAINEL • SUA IDENTIDADE").font(.system(size: 8, weight: .bold)).tracking(1.5).foregroundStyle(.white.opacity(0.7))
             }
             Spacer(minLength: 0)
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape").font(.title3).foregroundStyle(.white)
                     .frame(width: 46, height: 46)
-                    .background(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color(white: 0.18), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.20)))
             }.accessibilityLabel("Configurações")
         }.padding(14)
-            .background(Color.black.opacity(0.60), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(AppTheme.accent.opacity(0.24)))
+            .background(Color(white: 0.10).opacity(0.97), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(AppTheme.accent.opacity(0.50)))
     }
 
     private func sectionTitle(_ title: String, icon: String) -> some View {
@@ -294,7 +295,7 @@ struct PatchProjectsView: View {
             Image(systemName: icon).foregroundStyle(.red).font(.title3.weight(.bold))
                 .frame(width: 42, height: 42)
                 .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.25)))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.45)))
             FlowTitle(title: title).font(.system(size: 14, weight: .black, design: .rounded))
             Spacer(minLength: 0)
             Circle().fill(Color.red).frame(width: 6, height: 6).shadow(color: .red, radius: 6)
@@ -313,16 +314,16 @@ struct PatchProjectsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("DISPOSITIVO")
                         .font(.system(size: 10, weight: .bold)).tracking(1.8)
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(.white.opacity(0.95))
                     Text(AppInfo.displayMachineName)
                         .font(.system(size: 17, weight: .bold, design: .rounded))
                         .foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                     Text("iOS " + AppInfo.osVersion)
-                        .font(.subheadline.monospacedDigit()).foregroundStyle(.white.opacity(0.65))
+                        .font(.subheadline.monospacedDigit()).foregroundStyle(.white.opacity(0.88))
                 }
                 Spacer(minLength: 0)
             }
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(Color.white.opacity(0.18))
             statusLine("Suporte", value: appState.isSupported ? "Suportado" : "Não suportado",
                        icon: appState.isSupported ? "checkmark.shield.fill" : "exclamationmark.shield.fill",
                        color: appState.isSupported ? .green : .orange)
@@ -331,13 +332,13 @@ struct PatchProjectsView: View {
             }
         }
         .padding(22)
-        .background(Color.black.opacity(0.64), in: RoundedRectangle(cornerRadius: 26))
-        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.white.opacity(0.10)))
+        .background(Color(white: 0.10).opacity(0.97), in: RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.white.opacity(0.22)))
     }
 
     private var panelBackground: some View {
-        RoundedRectangle(cornerRadius: 24).fill(Color.black.opacity(0.12))
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(AppTheme.accent.opacity(0.16)))
+        RoundedRectangle(cornerRadius: 24).fill(Color(white: 0.07).opacity(0.92))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(AppTheme.accent.opacity(0.30)))
     }
 
     private func statusLine(_ label: String, value: String, icon: String, color: Color) -> some View {
@@ -345,7 +346,7 @@ struct PatchProjectsView: View {
             Image(systemName: icon).foregroundStyle(color).font(.system(size: 19, weight: .bold))
                 .frame(width: 38, height: 38).background(color.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(color.opacity(0.22)))
-            Text(label).font(.subheadline).foregroundStyle(.white.opacity(0.55))
+            Text(label).font(.subheadline).foregroundStyle(.white.opacity(0.82))
             Spacer()
             Text(value).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(.white)
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -364,8 +365,8 @@ struct PatchProjectsView: View {
                         .accessibilityLabel("Limpar busca")
                 }
             }.padding(14)
-                .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.09)))
+                .background(Color(white: 0.14).opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.20)))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(["FF NORMAL", "FF MAX", "AP", "TEXTURAS", "HOLOGRAMAS", "OUTROS"], id: \.self) { category in
@@ -374,7 +375,7 @@ struct PatchProjectsView: View {
                                 .font(.system(size: 12, weight: .bold))
                                 .padding(.horizontal, 16).frame(minHeight: 46)
                                 .foregroundStyle(selectedCategory == category ? .white : .white.opacity(0.6))
-                                .background(selectedCategory == category ? AppTheme.accent : Color.white.opacity(0.04), in: Capsule())
+                                .background(selectedCategory == category ? AppTheme.accent : Color(white: 0.17).opacity(0.95), in: Capsule())
                         }.buttonStyle(.plain)
                         .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
                     }
@@ -387,7 +388,7 @@ struct PatchProjectsView: View {
             }
             categoryInstruction
             if catalogItems.isEmpty {
-                Text(searchText.isEmpty ? "Nenhum patch nesta categoria. Puxe para atualizar." : "Nenhum resultado para essa busca.").font(.subheadline).foregroundStyle(.white.opacity(0.55))
+                Text(searchText.isEmpty ? "Nenhum patch nesta categoria. Puxe para atualizar." : "Nenhum resultado para essa busca.").font(.subheadline).foregroundStyle(.white.opacity(0.82))
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
             } else {
                 LazyVStack(spacing: 12) { ForEach(catalogItems) { item in deckProjectCard(item) } }
@@ -426,13 +427,13 @@ struct PatchProjectsView: View {
     private var categoryInstruction: some View {
         if let text = instruction(for: selectedCategory) {
             Text(text)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.72))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(0.96))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.22)))
+                .background(Color(white: 0.14).opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.55)))
                 .overlay(alignment: .leading) {
                     Capsule().fill(Color.red).frame(width: 3, height: 32).padding(.leading, 0.5)
                 }
@@ -449,7 +450,7 @@ struct PatchProjectsView: View {
         VStack(alignment: .leading, spacing: 15) {
             Text("JOGO")
                 .font(.caption.weight(.heavy))
-                .foregroundStyle(.white.opacity(0.66))
+                .foregroundStyle(.white.opacity(0.88))
 
             HStack(spacing: 10) {
                 externalModeButton("NORMAL")
@@ -564,15 +565,15 @@ struct PatchProjectsView: View {
                     .frame(width: 46, height: 46)
                     .background(Color.black, in: RoundedRectangle(cornerRadius: 12))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.3)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.45)))
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(OnlinePatchSync.title(for: item.packageURL.lastPathComponent) ?? item.displayName)
-                    .font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.white).lineLimit(2)
+                    .font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(.white).lineLimit(2)
                 Text(category == "TEXTURAS" ? "SKIN / TEXTURAS" : category)
-                    .font(.system(size: 9, weight: .black)).tracking(1.4).foregroundStyle(.red)
-                if item.isLocked { Text("Toque para desbloquear").font(.system(size: 10)).foregroundStyle(.white.opacity(0.5)) }
+                    .font(.system(size: 10, weight: .black)).tracking(1.2).foregroundStyle(.red)
+                if item.isLocked { Text("Toque para desbloquear").font(.system(size: 10)).foregroundStyle(.white.opacity(0.95)) }
             }
             Spacer(minLength: 0)
             if workingProjectIDs.contains(item.id) {
@@ -583,14 +584,14 @@ struct PatchProjectsView: View {
                     else { setPatch(item, active: !active) }
                 } label: {
                     Image(systemName: item.isLocked ? "lock.circle" : (active ? "checkmark.circle.fill" : "circle"))
-                        .font(.system(size: 26, weight: .medium)).foregroundStyle(active ? .red : .white.opacity(0.2))
+                        .font(.system(size: 26, weight: .medium)).foregroundStyle(active ? .red : .white.opacity(0.55))
                         .frame(width: 38, height: 44)
                 }.buttonStyle(.plain)
                     .accessibilityLabel("\(active ? "Desativar" : "Ativar") \(OnlinePatchSync.title(for: item.packageURL.lastPathComponent) ?? item.displayName)")
             }
         }.padding(14)
             .frame(maxWidth: .infinity, minHeight: hasPreview ? 112 : 80, alignment: .leading)
-            .background(Color.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color(white: 0.13).opacity(0.97), in: RoundedRectangle(cornerRadius: 16))
             .overlay(PatchLightningBorder(isActive: active))
     }
 
@@ -1166,7 +1167,7 @@ private struct BotPatchPreview: View {
             }
         }.frame(width: 78, height: 78).clipped()
             .clipShape(RoundedRectangle(cornerRadius: 13))
-            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.red.opacity(0.2)))
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.red.opacity(0.40)))
             .accessibilityLabel("Prévia da skin")
             .task(id: "\(url?.path ?? "none"):\(revision)") {
                 image = url.flatMap { UIImage(contentsOfFile: $0.path) }
