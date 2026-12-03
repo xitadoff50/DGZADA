@@ -2833,9 +2833,17 @@ struct ChatUserSheet: View {
                         }
                     }
                     Section("Tempo") {
-                        linha("Restante", tempoRestante(f["remaining"] as? Int))
-                        linha("Expira em", (f["expires_at"] as? String) ?? "vitalícia")
+                        let vitalicia = (f["lifetime"] as? Bool) == true
+                        let expiraTexto = f["expires_at"] as? String
+                        let restante = f["remaining"] as? Int
+                        linha("Restante", restante.map { tempoRestante($0) } ?? (vitalicia ? "vitalícia" : "sem data"))
+                        linha("Expira em", expiraTexto ?? (vitalicia ? "vitalícia" : "sem data"))
                         linha("Status", (f["active"] as? Bool) == true ? "ativa" : "desativada")
+                        if expiraTexto == nil && !vitalicia {
+                            Text("A validade aparece aqui depois que a pessoa abre o app uma vez com essa key.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Section("Nome e foto da pessoa") {
                         HStack {
