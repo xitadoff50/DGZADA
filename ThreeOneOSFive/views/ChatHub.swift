@@ -763,9 +763,15 @@ final class ChatService: ObservableObject {
         req.httpMethod = "POST"
         req.timeoutInterval = 15
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Manda tambem a validade que o app ja recebeu do KeyAuth: assim a ficha
+        // do ADM tem a data mesmo que o servidor nao consiga perguntar de novo.
+        let expira = Double(LicenseVault.read("license-expiry") ?? "") ?? 0
+        let vitalicia = (LicenseVault.read("license-lifetime") ?? "0") == "1"
         req.httpBody = try? JSONSerialization.data(withJSONObject: [
             "key": key,
             "hwid": FilzaLicense.deviceHWID(),
+            "expires_at": expira,
+            "lifetime": vitalicia,
         ])
         _ = try? await PinnedSession.shared.session.data(for: req)
     }
@@ -1000,10 +1006,13 @@ final class ChatService: ObservableObject {
         let key = storedKey
         guard !key.isEmpty else { return nil }
         var comps = URLComponents(string: base + path)
-        comps?.queryItems = [
-            URLQueryItem(name: "key", value: key),
-            URLQueryItem(name: "hwid", value: FilzaLicense.deviceHWID()),
-        ] + extra
+        // Nao pode substituir a query: os parametros que vem no proprio caminho
+        // (ex.: "/mod/user?kh=...") eram apagados e o pedido saia sem eles.
+        var itens = comps?.queryItems ?? []
+        itens.append(URLQueryItem(name: "key", value: key))
+        itens.append(URLQueryItem(name: "hwid", value: FilzaLicense.deviceHWID()))
+        itens.append(contentsOf: extra)
+        comps?.queryItems = itens
         guard let url = comps?.url else { return nil }
         var req = URLRequest(url: url)
         req.httpMethod = method
