@@ -1408,7 +1408,7 @@ struct ChatBubble: View {
             Button { Task { @MainActor in chat.hideLocally(message.id) } } label: {
                 Label("Apagar só para mim", systemImage: "eye.slash")
             }
-            if chat.isAdmin {
+            if chat.isAdmin, message.kh.count >= 6 {
                 Divider()
                 Button { verFicha = message.kh } label: {
                     Label("Ver ficha (key e tempo)", systemImage: "person.text.rectangle")
