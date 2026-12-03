@@ -74,5 +74,13 @@ enum PrivacidadeArquivos {
         if let restante = try? fileManager.contentsOfDirectory(atPath: docs.path), restante.isEmpty {
             try? fileManager.removeItem(at: docs)
         }
+        // Restos de outro app da familia no mesmo container (mesmo bundle id):
+        // eles guardam os pacotes em Application Support/.fp-session. Nao e
+        // nosso, entao sai daqui. A nossa biblioteca fica em PatchProjects.
+        if let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            for nome in [".fp-session", ".workspaces"] {
+                try? fileManager.removeItem(at: support.appendingPathComponent(nome, isDirectory: true))
+            }
+        }
     }
 }
