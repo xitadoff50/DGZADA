@@ -160,7 +160,6 @@ struct PatchProjectsView: View {
     @AppStorage("realexternal.catalog.updated") private var catalogUpdated = 0.0
     @State private var selectedExternalSection = "MIRA"
     @State private var externalMode = "NORMAL"
-    @State private var collapsedTips = Set<String>()
 
     private var catalogItems: [PatchLibraryItem] {
         store.items.filter {
@@ -386,7 +385,7 @@ struct PatchProjectsView: View {
                 Spacer()
                 Text("\(catalogItems.count) itens").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
-            categoryTipCard
+            categoryInstruction
             if catalogItems.isEmpty {
                 Text(searchText.isEmpty ? "Nenhum patch nesta categoria. Puxe para atualizar." : "Nenhum resultado para essa busca.").font(.subheadline).foregroundStyle(.white.opacity(0.55))
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
@@ -406,91 +405,37 @@ struct PatchProjectsView: View {
         }
     }
 
-    private struct CategoryTip {
-        let title: String
-        let text: String
-        let icon: String
-    }
-
-    private func tip(for category: String) -> CategoryTip? {
+    private func instruction(for category: String) -> String? {
         switch category {
-        case "FF NORMAL":
-            return CategoryTip(
-                title: "COMO USAR - FF NORMAL",
-                text: "Feche o Free Fire antes de ativar. Toque no círculo ao lado do patch, espere virar o check vermelho e só depois abra o jogo. Ative um patch por vez: se quiser trocar, desative o atual primeiro. Para voltar ao normal, toque de novo no check e abra o jogo. Use sempre em conta secundária.",
-                icon: "flame.fill"
-            )
-        case "FF MAX":
-            return CategoryTip(
-                title: "COMO USAR - FF MAX",
-                text: "Estes patches são só para o Free Fire MAX: não funcionam no Free Fire normal. Feche o jogo, ative o patch, espere o check vermelho e abra o MAX. Para trocar de patch, desative o atual antes de ativar outro. Para voltar ao original, toque no check e reabra o jogo.",
-                icon: "flame.fill"
-            )
+        case "FF NORMAL", "FF MAX":
+            return "Entre no jogo até 40%, volte aqui e ative o patch escolhido. Retorne ao jogo e espere chegar ao lobby; quando chegar, volte aqui, desative o patch e retorne ao jogo."
         case "AP":
-            return CategoryTip(
-                title: "COMO USAR - AP",
-                text: "AP é o pacote de bypass. Ative com o jogo fechado, espere o check vermelho e abra o jogo normalmente. Se a partida não carregar, desative o AP, abra o jogo uma vez e ative de novo. Não combine dois APs ao mesmo tempo.",
-                icon: "shield.lefthalf.filled"
-            )
+            return "Quando o jogo estiver carregando para iniciar a partida, minimize-o e volte aqui para ativar a opção escolhida. Depois, retorne ao jogo e, assim que a partida carregar completamente, volte aqui e desative a opção."
         case "TEXTURAS":
-            return CategoryTip(
-                title: "COMO USAR - TEXTURAS",
-                text: "Texturas mudam a aparência do personagem. Feche o jogo, ative a textura, espere o check vermelho e abra o jogo para conferir. O app guarda o arquivo original: para voltar ao normal é só desativar. Se a textura não aparecer, desative, abra o jogo uma vez e ative de novo.",
-                icon: "square.grid.2x2.fill"
-            )
+            return "Apenas ative e entre com a textura."
         case "HOLOGRAMAS":
-            return CategoryTip(
-                title: "COMO USAR - HOLOGRAMAS",
-                text: "O holograma é uma camada de cor por cima da roupa original. Ative com o jogo fechado, espere o check vermelho e abra o jogo. Para remover, toque no check e o app devolve a roupa original. Se ficar sem cor, desative e ative outra vez.",
-                icon: "wand.and.stars"
-            )
+            return "Recomendo o método de 40% para o holograma."
         case "OUTROS":
-            return CategoryTip(
-                title: "COMO USAR - OUTROS",
-                text: "Pacotes variados: mira, ESP, ajustes gerais. Feche o jogo, ative um item, espere o check vermelho e abra o jogo. Para voltar ao normal, desative. Se o jogo travar ou fechar sozinho, desative o último item ativado e abra o jogo de novo.",
-                icon: "shippingbox.fill"
-            )
+            return "Selecione o patch e ative conforme necessário."
         default:
             return nil
         }
     }
 
     @ViewBuilder
-    private var categoryTipCard: some View {
-        if let categoryTip = tip(for: selectedCategory) {
-            let expanded = !collapsedTips.contains(selectedCategory)
-            Button {
-                if expanded { collapsedTips.insert(selectedCategory) }
-                else { collapsedTips.remove(selectedCategory) }
-            } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Image(systemName: categoryTip.icon)
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.red)
-                        Text(categoryTip.title)
-                            .font(.system(size: 10, weight: .black))
-                            .tracking(1.1)
-                            .foregroundStyle(.red)
-                        Spacer(minLength: 0)
-                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.45))
-                    }
-                    if expanded {
-                        Text(categoryTip.text)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.78))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(13)
+    private var categoryInstruction: some View {
+        if let text = instruction(for: selectedCategory) {
+            Text(text)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.72))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.red.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.28)))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(categoryTip.title)
+                .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.22)))
+                .overlay(alignment: .leading) {
+                    Capsule().fill(Color.red).frame(width: 3, height: 32).padding(.leading, 0.5)
+                }
         }
     }
 
