@@ -314,7 +314,7 @@ final class LicenseSession: ObservableObject {
                 let motivo = (resposta["message"] as? String) ?? ""
                 // Key antiga (do KeyAuth) ainda entra: tenta lá antes de trancar.
                 if motivo.contains("encontrada") {
-                    if let antiga = try? await validarKeyAntiga(key: key), let antiga {
+                    if let antiga = try? await validarKeyAntiga(key: key) {
                         countdown = antiga.timer
                         remember(key: key, expiry: antiga.expiry, lifetime: false)
                         message = "Acesso liberado!"
