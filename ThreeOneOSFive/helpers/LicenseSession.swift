@@ -311,6 +311,17 @@ final class LicenseSession: ObservableObject {
         do {
             let resposta = try await validarNoServidor(key: key, acao: saveOnSuccess ? "activate" : "check")
             if let valido = resposta["valid"] as? Bool, valido == false {
+                let motivo = (resposta["message"] as? String) ?? ""
+                // Key antiga (do KeyAuth) ainda entra: tenta lá antes de trancar.
+                if motivo.contains("encontrada") {
+                    if let antiga = try? await validarKeyAntiga(key: key), let antiga {
+                        countdown = antiga.timer
+                        remember(key: key, expiry: antiga.expiry, lifetime: false)
+                        message = "Acesso liberado!"
+                        state = .authorized
+                        return
+                    }
+                }
                 // Só tranca quando o servidor diz, com todas as letras, que a key não vale.
                 countdown = nil
                 state = .locked
@@ -348,6 +359,27 @@ final class LicenseSession: ObservableObject {
             isError = true
             message = "Não consegui falar com o servidor. Confira a internet e tente de novo."
         }
+    }
+
+    /// Reserva: valida a key antiga no KeyAuth para ninguém ficar de fora na migração.
+    private func validarKeyAntiga(key: String) async throws -> (timer: LicenseCountdown, expiry: Double)? {
+        if sessionID == nil {
+            let inicial = try await request(["type": "init", "ver": try setting("KEYAUTH_VERSION")])
+            guard let id = inicial["sessionid"] as? String, !id.isEmpty else { return nil }
+            sessionID = id
+        }
+        guard let id = sessionID else { return nil }
+        let resultado = try await request(["type": "license", "key": key, "hwid": deviceID, "sessionid": id])
+        guard let info = resultado["info"] as? [String: Any],
+              let assinaturas = info["subscriptions"] as? [[String: Any]] else { return nil }
+        let validades = assinaturas.compactMap { assinatura -> Double? in
+            if let texto = assinatura["expiry"] as? String { return Double(texto) }
+            return (assinatura["expiry"] as? NSNumber)?.doubleValue
+        }.filter { $0.isFinite }
+        guard let expira = validades.max(),
+              let timer = LicenseCountdown(remainingSeconds: expira - Date().timeIntervalSince1970, lifetime: false),
+              timer.remaining() > 0 else { return nil }
+        return (timer, expira)
     }
 
     /// Fala com o servidor da Tropa do D (o mesmo que o bot usa para gerar keys).

@@ -19,7 +19,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.2.1</string>
 	<key>CFBundleVersion</key>
-	<string>26</string>
+	<string>27</string>
 	<key>PatchAPIBaseURL</key>
 	<string>https://187.127.23.11:22</string>
 	<key>FreeFireBundleID</key>
