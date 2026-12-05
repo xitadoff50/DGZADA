@@ -49,28 +49,46 @@ struct LicenseAccessGateView<Content: View>: View {
 
 struct ContentView: View {
     @State private var showChat = false
+    @ObservedObject private var status = TPDAppStatus.shared
+
     var body: some View {
-        MainPatchHubView()
-            .overlay(alignment: .bottomTrailing) {
-                Button { showChat = true } label: {
-                    Image(systemName: "bubble.left.and.bubble.right.fill")
-                        .font(.system(size: 23, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 56, height: 56)
-                        .background(Color.red, in: Circle())
-                        .overlay(Circle().stroke(Color.white.opacity(0.25)))
-                        .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+        ZStack {
+            MainPatchHubView()
+                .overlay(alignment: .bottomTrailing) {
+                    VStack(spacing: 12) {
+                        TPDUpdateButton()
+                        Button { showChat = true } label: {
+                            Image(systemName: "bubble.left.and.bubble.right.fill")
+                                .font(.system(size: 23, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 56, height: 56)
+                                .background(Color.red, in: Circle())
+                                .overlay(Circle().stroke(Color.white.opacity(0.25)))
+                                .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+                        }
+                        .accessibilityLabel("Abrir chat geral")
+                    }
+                    .padding(16)
                 }
-                .accessibilityLabel("Abrir chat geral")
-                .padding(16)
-            }
-            .sheet(isPresented: $showChat) { ChatView() }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                BrandDestinationLink(title: "Tutorial", icon: "play.rectangle.fill", destination: BrandLinks.tutorial)
+                .sheet(isPresented: $showChat) { ChatView() }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    HStack(spacing: 10) {
+                        BrandDestinationLink(title: "Tutorial", icon: "play.rectangle.fill", destination: BrandLinks.tutorial)
+                        TPDOnlinePill()
+                    }
                     .padding(16).background(AppTheme.pageBackground)
+                }
+                .tint(AppTheme.accent)
+                .preferredColorScheme(.dark)
+
+            if status.locked {
+                TPDLockScreen(titulo: status.lockTitle, mensagem: status.lockMessage, online: status.online)
+                    .transition(.opacity)
+                    .zIndex(5)
             }
-            .tint(AppTheme.accent)
-            .preferredColorScheme(.dark)
+        }
+        .animation(.easeInOut(duration: 0.2), value: status.locked)
+        .task { status.iniciar() }
     }
 }
 

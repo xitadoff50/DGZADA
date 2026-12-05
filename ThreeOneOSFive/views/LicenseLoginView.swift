@@ -42,6 +42,7 @@ struct LicenseLoginView: View {
         }
         .preferredColorScheme(.dark)
         .tint(AppTheme.accent)
+        .task { TPDAppStatus.shared.iniciar() }
     }
 
 }
@@ -54,9 +55,31 @@ private struct LicenseKeyForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            Label("ACESSO EXCLUSIVO", systemImage: "lock.shield.fill")
-                .font(.system(size: 10, weight: .bold)).tracking(2)
-                .foregroundStyle(AppTheme.accent)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle().fill(AppTheme.accent.opacity(0.16)).frame(width: 46, height: 46)
+                        Circle().stroke(AppTheme.accent.opacity(0.45), lineWidth: 1).frame(width: 46, height: 46)
+                        Image(systemName: "shield.lefthalf.filled")
+                            .font(.system(size: 21, weight: .bold))
+                            .foregroundStyle(AppTheme.accent)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("TROPA DO D")
+                            .font(.system(size: 18, weight: .heavy, design: .rounded))
+                            .tracking(2.6)
+                            .foregroundStyle(.white)
+                        Text("ACESSO EXCLUSIVO")
+                            .font(.system(size: 9, weight: .bold)).tracking(2)
+                            .foregroundStyle(AppTheme.accent)
+                    }
+                    Spacer(minLength: 0)
+                    TPDOnlinePill()
+                }
+                Rectangle()
+                    .fill(LinearGradient(colors: [AppTheme.accent.opacity(0.7), .clear], startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 1.2)
+            }
             VStack(alignment: .leading, spacing: 10) {
                 Text("CHAVE DE ACESSO").font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(.white.opacity(0.7))
                 HStack(spacing: 12) {

@@ -790,7 +790,7 @@ final class ChatService: ObservableObject {
         guard termo.count >= 2 else { busca = []; buscaInfo = nil; return }
         buscando = true
         defer { buscando = false }
-        guard let req = signedRequest("/mod/find?q=" + (termo.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? termo)) else { return }
+        guard let req = signedRequest("/mod/find", extra: [URLQueryItem(name: "q", value: termo)]) else { return }
         guard let (data, _) = try? await PinnedSession.shared.session.data(for: req) else { return }
         guard let obj = innerJSON(data) else { return }
         buscaInfo = obj
