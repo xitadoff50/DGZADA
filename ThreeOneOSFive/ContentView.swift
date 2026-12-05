@@ -27,6 +27,9 @@ struct LicenseAccessGateView<Content: View>: View {
                             await ChatService.shared.registrarNoServidor()
                         }
                         .transition(.opacity)
+                } else if license.isChecking {
+                    TPDLoadingView()
+                        .transition(.opacity)
                 } else {
                     LicenseLoginView(license: license)
                         .transition(.opacity)

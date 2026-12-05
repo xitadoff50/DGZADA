@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.1</string>
+	<string>1.2.2</string>
 	<key>CFBundleVersion</key>
-	<string>27</string>
+	<string>28</string>
 	<key>PatchAPIBaseURL</key>
 	<string>https://187.127.23.11:22</string>
 	<key>FreeFireBundleID</key>
@@ -65,7 +65,7 @@
 		</dict>
 	</array>
 	<key>AppReleaseDisplayVersion</key>
-	<string>1.2.1</string>
+	<string>1.2.2</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>

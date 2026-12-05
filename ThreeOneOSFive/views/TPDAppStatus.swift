@@ -407,3 +407,36 @@ struct TPDEmblema: View {
         .onAppear { gira = true }
     }
 }
+
+// MARK: - Carregando a licença
+
+struct TPDLoadingView: View {
+    @State private var brilho = false
+    private let vermelho = Color(red: 0.86, green: 0.08, blue: 0.12)
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            RadialGradient(colors: [vermelho.opacity(0.20), .black], center: .center,
+                           startRadius: 20, endRadius: 420)
+                .ignoresSafeArea()
+            VStack(spacing: 26) {
+                TPDEmblema(vermelho: vermelho, ativo: brilho)
+                VStack(spacing: 8) {
+                    Text("TROPA DO D")
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .tracking(4)
+                        .foregroundStyle(.white)
+                    Text("Conferindo sua key…")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                ProgressView()
+                    .tint(vermelho)
+                    .scaleEffect(0.9)
+            }
+        }
+        .onAppear { brilho = true }
+        .preferredColorScheme(.dark)
+    }
+}
