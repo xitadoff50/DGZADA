@@ -74,10 +74,19 @@ struct ContentView: View {
                     .padding(16)
                 }
                 .sheet(isPresented: $showChat) { ChatView() }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack(spacing: 10) {
+                        Spacer(minLength: 0)
+                        TPDOnlinePill()
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 2)
+                    .padding(.bottom, 8)
+                    .background(AppTheme.pageBackground)
+                }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     HStack(spacing: 10) {
                         BrandDestinationLink(title: "Tutorial", icon: "play.rectangle.fill", destination: BrandLinks.tutorial)
-                        TPDOnlinePill()
                     }
                     .padding(16).background(AppTheme.pageBackground)
                 }

@@ -179,22 +179,41 @@ struct TPDLockScreen: View {
 struct TPDOnlinePill: View {
     var escuro = true
     @ObservedObject private var status = TPDAppStatus.shared
+    @State private var pulso = false
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 9) {
             ZStack {
-                Circle().fill(Color.green.opacity(0.25)).frame(width: 12, height: 12)
-                Circle().fill(Color.green).frame(width: 6, height: 6)
+                Circle()
+                    .fill(Color.green.opacity(0.30))
+                    .frame(width: 17, height: 17)
+                    .scaleEffect(pulso ? 1.45 : 1)
+                Circle().fill(Color.green).frame(width: 8, height: 8)
             }
-            Text("\(status.online) online")
-                .font(.system(size: 11, weight: .bold))
-                .tracking(0.4)
+            Text("\(status.online)")
+                .font(.system(size: 18, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+            Text(status.online == 1 ? "PESSOA ONLINE AGORA" : "PESSOAS ONLINE AGORA")
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(1.1)
+                .foregroundStyle(.white.opacity(0.78))
         }
-        .foregroundStyle(escuro ? .white.opacity(0.92) : .black.opacity(0.8))
-        .padding(.horizontal, 11)
-        .padding(.vertical, 6)
-        .background(.white.opacity(escuro ? 0.10 : 0.55), in: Capsule())
-        .overlay(Capsule().stroke(.white.opacity(escuro ? 0.16 : 0.4), lineWidth: 0.8))
+        .padding(.horizontal, 15)
+        .padding(.vertical, 8)
+        .background(
+            Capsule().fill(
+                LinearGradient(
+                    colors: [Color(red: 0.86, green: 0.08, blue: 0.12).opacity(0.96),
+                             Color(red: 0.10, green: 0.02, blue: 0.03).opacity(0.94)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+            )
+        )
+        .overlay(Capsule().stroke(.white.opacity(0.20), lineWidth: 0.8))
+        .shadow(color: .black.opacity(0.45), radius: 9, y: 3)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { pulso = true }
+        }
         .accessibilityLabel("\(status.online) pessoas online")
     }
 }
