@@ -27,17 +27,19 @@ struct LicenseLoginView: View {
                 LinearGradient(colors: [.black.opacity(0.03), .black.opacity(0.08), .black.opacity(0.45)], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                 ScrollView {
-                    VStack(spacing: 18) {
-                        Color.clear.frame(height: geometry.size.height * 0.36).accessibilityHidden(true)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 28)
                         LicenseKeyForm(license: license)
-                        Spacer(minLength: 18)
+                        Spacer(minLength: 28)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: 460)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 18)
+                    .frame(maxWidth: 470)
                     .frame(minHeight: geometry.size.height)
                     .frame(maxWidth: .infinity)
-                }.scrollDismissesKeyboard(.interactively)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .preferredColorScheme(.dark)

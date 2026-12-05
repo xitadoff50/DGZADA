@@ -118,24 +118,7 @@ struct TPDLockScreen: View {
             VStack(spacing: 26) {
                 Spacer(minLength: 0)
 
-                ZStack {
-                    Circle()
-                        .fill(vermelho.opacity(0.16))
-                        .frame(width: 132, height: 132)
-                        .blur(radius: 6)
-                    Circle()
-                        .stroke(vermelho.opacity(0.55), lineWidth: 1.2)
-                        .frame(width: 112, height: 112)
-                    Image(systemName: "shield.lefthalf.filled")
-                        .font(.system(size: 54, weight: .bold))
-                        .foregroundStyle(
-                            LinearGradient(colors: [.white, vermelho],
-                                           startPoint: .top, endPoint: .bottom)
-                        )
-                        .shadow(color: vermelho.opacity(0.7), radius: 14)
-                }
-                .scaleEffect(brilho ? 1.03 : 0.97)
-                .animation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: brilho)
+                TPDEmblema(vermelho: vermelho, ativo: brilho)
 
                 VStack(spacing: 10) {
                     Text(titulo.uppercased())
@@ -353,5 +336,74 @@ struct TPDUpdateCard: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.hidden)
         .preferredColorScheme(.dark)
+    }
+}
+
+// MARK: - Emblema da Tropa do D
+
+struct EscudoShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: w * 0.5, y: 0))
+        p.addLine(to: CGPoint(x: w, y: h * 0.15))
+        p.addLine(to: CGPoint(x: w, y: h * 0.52))
+        p.addCurve(to: CGPoint(x: w * 0.5, y: h),
+                   control1: CGPoint(x: w * 0.98, y: h * 0.78),
+                   control2: CGPoint(x: w * 0.74, y: h * 0.93))
+        p.addCurve(to: CGPoint(x: 0, y: h * 0.52),
+                   control1: CGPoint(x: w * 0.26, y: h * 0.93),
+                   control2: CGPoint(x: w * 0.02, y: h * 0.78))
+        p.addLine(to: CGPoint(x: 0, y: h * 0.15))
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct TPDEmblema: View {
+    let vermelho: Color
+    let ativo: Bool
+    @State private var gira = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(vermelho.opacity(0.20))
+                .frame(width: 154, height: 154)
+                .blur(radius: 20)
+
+            Circle()
+                .stroke(vermelho.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [3, 8]))
+                .frame(width: 138, height: 138)
+                .rotationEffect(.degrees(gira ? 360 : 0))
+                .animation(.linear(duration: 18).repeatForever(autoreverses: false), value: gira)
+
+            Circle()
+                .stroke(.white.opacity(0.07), lineWidth: 6)
+                .frame(width: 112, height: 112)
+
+            ZStack {
+                EscudoShape()
+                    .fill(LinearGradient(colors: [.white,
+                                                  Color(red: 0.97, green: 0.72, blue: 0.73),
+                                                  vermelho],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 84, height: 98)
+                    .overlay(
+                        EscudoShape()
+                            .stroke(.white.opacity(0.85), lineWidth: 1.4)
+                            .frame(width: 84, height: 98)
+                    )
+                    .shadow(color: vermelho.opacity(0.7), radius: 18)
+                Text("D")
+                    .font(.system(size: 42, weight: .black, design: .rounded))
+                    .foregroundStyle(Color(red: 0.42, green: 0.02, blue: 0.05))
+                    .offset(y: -1)
+            }
+            .scaleEffect(ativo ? 1.04 : 0.98)
+            .animation(.easeInOut(duration: 3).repeatForever(autoreverses: true), value: ativo)
+        }
+        .frame(width: 160, height: 160)
+        .onAppear { gira = true }
     }
 }

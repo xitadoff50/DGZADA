@@ -59,7 +59,7 @@ final class LicenseSession: ObservableObject {
     }
 
     @Published private(set) var state: State = .locked
-    @Published var message = "Insira sua key do KeyAuth"
+    @Published var message = "Digite a sua key para entrar"
     @Published var isError = false
 
     @Published private var countdown: LicenseCountdown?
@@ -80,7 +80,7 @@ final class LicenseSession: ObservableObject {
 
     func refreshIfNeeded() async {
         guard isAuthorized, !requestInFlight,
-              lastAttempt.duration(to: .now) >= .seconds(60) else { return }
+              lastAttempt.duration(to: .now) >= .seconds(300) else { return }
         await restoreAccess()
     }
 
@@ -297,7 +297,7 @@ final class LicenseSession: ObservableObject {
         guard !requestInFlight else { return }
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else {
-            message = "Digite uma key válida"
+            message = "Digite a sua key"
             isError = true
             return
         }
@@ -307,53 +307,73 @@ final class LicenseSession: ObservableObject {
         let wasAuthorized = isAuthorized
         if !wasAuthorized { state = .checking }
         isError = false
-        message = "Validando acesso no KeyAuth…"
+        message = "Validando sua key…"
         do {
-            if sessionID == nil {
-                let initialized = try await request(["type": "init", "ver": try setting("KEYAUTH_VERSION")])
-                guard let id = initialized["sessionid"] as? String, !id.isEmpty else {
-                    throw AuthError.rejected("KeyAuth não retornou uma sessão válida.")
-                }
-                sessionID = id
-            }
-            guard let id = sessionID else { throw AuthError.rejected("Sessão inválida.") }
-            if wasAuthorized && endpoint == "check" {
-                _ = try await request(["type": "check", "sessionid": id])
-                expireIfNeeded()
+            let resposta = try await validarNoServidor(key: key, acao: saveOnSuccess ? "activate" : "check")
+            if let valido = resposta["valid"] as? Bool, valido == false {
+                // Só tranca quando o servidor diz, com todas as letras, que a key não vale.
+                countdown = nil
+                state = .locked
+                isError = true
+                message = (resposta["message"] as? String) ?? "Key inválida ou expirada."
                 return
             }
-            let result = try await request(["type": "license", "key": key, "hwid": deviceID, "sessionid": id])
-            guard let info = result["info"] as? [String: Any],
-                  let subscriptions = info["subscriptions"] as? [[String: Any]] else {
-                throw AuthError.rejected("A licença não possui uma assinatura válida.")
+            guard resposta["valid"] as? Bool == true else {
+                throw AuthError.rejected("Resposta inválida do servidor.")
             }
-            let expiries = subscriptions.compactMap { subscription -> Double? in
-                if let text = subscription["expiry"] as? String { return Double(text) }
-                return (subscription["expiry"] as? NSNumber)?.doubleValue
-            }.filter { $0.isFinite }
-            guard let expiry = expiries.max(),
-                  let timer = LicenseCountdown(remainingSeconds: expiry - Date().timeIntervalSince1970, lifetime: false),
-                  timer.remaining() > 0 else {
-                throw AuthError.rejected("Key expirada ou sem assinatura ativa.")
+            let vitalicia = (resposta["lifetime"] as? Bool) ?? false
+            var validade = Date().timeIntervalSince1970 + 86400 * 3650
+            if let numero = resposta["expires_at"] as? NSNumber, numero.doubleValue > 0 {
+                validade = numero.doubleValue
+            } else if let texto = resposta["expires_at"] as? String, let valor = Double(texto), valor > 0 {
+                validade = valor
             }
-            countdown = timer
-            remember(key: saveOnSuccess ? key : (storedKey ?? key), expiry: expiry, lifetime: false)
+            if let timer = LicenseCountdown(remainingSeconds: vitalicia ? nil : validade - Date().timeIntervalSince1970,
+                                            lifetime: vitalicia) {
+                countdown = timer
+            }
+            remember(key: key, expiry: validade, lifetime: vitalicia)
             message = "Acesso liberado!"
             state = .authorized
         } catch {
-            sessionID = nil
-            if wasAuthorized, (error as? AuthError) == nil {
-                // Sem internet: mantem a licenca ja validada neste aparelho.
+            if wasAuthorized {
+                // Internet oscilou: mantém a key que já estava validada neste aparelho.
                 state = .authorized
                 isError = false
-                message = "Sem conexão — licença salva em uso"
+                message = "Sem conexão — sua key continua ativa neste aparelho"
                 return
             }
             countdown = nil
             state = .locked
             isError = true
-            message = (error as? AuthError)?.errorDescription ?? "Falha de conexão com o KeyAuth. Tente novamente."
+            message = "Não consegui falar com o servidor. Confira a internet e tente de novo."
         }
+    }
+
+    /// Fala com o servidor da Tropa do D (o mesmo que o bot usa para gerar keys).
+    private func validarNoServidor(key: String, acao: String) async throws -> [String: Any] {
+        var base = FilzaLicense.baseURL
+        if base.isEmpty { base = "https://187.127.23.11" }
+        if base.hasSuffix("/") { base = String(base.dropLast()) }
+        guard var comps = URLComponents(string: base + "/v1/license/" + acao) else {
+            throw AuthError.rejected("Endereço do servidor inválido.")
+        }
+        comps.queryItems = [
+            URLQueryItem(name: "key", value: key),
+            URLQueryItem(name: "hwid", value: deviceID)
+        ]
+        guard let url = comps.url else { throw AuthError.rejected("Endereço do servidor inválido.") }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 15
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        let (dados, resposta) = try await URLSession.shared.data(for: req)
+        guard let http = resposta as? HTTPURLResponse, http.statusCode == 200 else {
+            throw AuthError.rejected("Servidor indisponível. Tente em instantes.")
+        }
+        guard let obj = try JSONSerialization.jsonObject(with: dados) as? [String: Any] else {
+            throw AuthError.rejected("Resposta inválida do servidor.")
+        }
+        return obj
     }
 }
 
