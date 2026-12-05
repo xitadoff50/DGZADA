@@ -39,7 +39,6 @@ struct LicenseLoginView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .preferredColorScheme(.dark)
