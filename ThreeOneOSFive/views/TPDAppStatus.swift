@@ -16,6 +16,7 @@ final class TPDAppStatus: ObservableObject {
     @Published private(set) var downloadURL = ""
     @Published private(set) var online = 0
     @Published private(set) var keys = 0
+    @Published private(set) var keysAtivos = 0
     @Published private(set) var carregando = false
 
     private var timer: Task<Void, Never>?
@@ -78,7 +79,8 @@ final class TPDAppStatus: ObservableObject {
                 build: (obj["latest_build"] as? Int) ?? Int((obj["latest_build"] as? String) ?? "") ?? 0,
                 url: (obj["download_url"] as? String) ?? "",
                 online: (obj["online"] as? Int) ?? 0,
-                keys: (obj["keys"] as? Int) ?? 0
+                keys: (obj["keys"] as? Int) ?? 0,
+                keysAtivos: (obj["keys_active"] as? Int) ?? Int((obj["keys_active"] as? String) ?? "") ?? 0
             )
             await MainActor.run {
                 self.jaRespondeu = true
@@ -90,6 +92,7 @@ final class TPDAppStatus: ObservableObject {
                 self.downloadURL = novo.url
                 self.online = novo.online
                 self.keys = novo.keys
+                self.keysAtivos = novo.keysAtivos
             }
         } catch {
             // Sem rede: mantém o último estado conhecido em vez de trancar à toa.
@@ -179,21 +182,16 @@ struct TPDLockScreen: View {
 struct TPDOnlinePill: View {
     var escuro = true
     @ObservedObject private var status = TPDAppStatus.shared
-    @State private var pulso = false
 
     var body: some View {
         HStack(spacing: 9) {
-            ZStack {
-                Circle()
-                    .fill(Color.green.opacity(0.30))
-                    .frame(width: 17, height: 17)
-                    .scaleEffect(pulso ? 1.45 : 1)
-                Circle().fill(Color.green).frame(width: 8, height: 8)
-            }
-            Text("\(status.online)")
+            Image(systemName: "key.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white.opacity(0.9))
+            Text("\(status.keysAtivos)")
                 .font(.system(size: 18, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
-            Text(status.online == 1 ? "PESSOA ONLINE AGORA" : "PESSOAS ONLINE AGORA")
+            Text(status.keysAtivos == 1 ? "KEY ATIVA" : "KEYS ATIVAS")
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(.white.opacity(0.78))
@@ -211,10 +209,7 @@ struct TPDOnlinePill: View {
         )
         .overlay(Capsule().stroke(.white.opacity(0.20), lineWidth: 0.8))
         .shadow(color: .black.opacity(0.45), radius: 9, y: 3)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { pulso = true }
-        }
-        .accessibilityLabel("\(status.online) pessoas online")
+        .accessibilityLabel("\(status.keysAtivos) keys ativas")
     }
 }
 
